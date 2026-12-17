@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Paper Pipeline — Research Taste & Critical Reading</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --surface-2: #f1f3f7;
+    --border: #e3e6ee;
+    --text: #181c25;
+    --muted: #646e82;
+    --accent: #2563eb;
+    --accent-soft: #eff4ff;
+    --green: #0f766e;
+    --green-bg: #e6f7f5;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+    --purple: #6d28d9;
+    --purple-bg: #f3e8ff;
+    --shadow: 0 2px 10px rgba(16, 24, 40, 0.05);
+  }
+  [data-theme="dark"] {
+    --bg: #0e1117;
+    --surface: #161b22;
+    --surface-2: #1f2630;
+    --border: #2a3241;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #60a5fa;
+    --accent-soft: #17253d;
+    --green: #34d399;
+    --green-bg: #0c2d25;
+    --amber: #fbbf24;
+    --amber-bg: #31230a;
+    --red: #f87171;
+    --red-bg: #361518;
+    --purple: #c084fc;
+    --purple-bg: #29183e;
+    --shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100vh; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.65;
+    display: flex;
+    flex-direction: column;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 13px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand .sub { font-size: 12px; color: var(--muted); }
+  .top-actions { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: 500;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn-mastered {
+    background: var(--green-bg); color: var(--green); border-color: var(--green);
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+
+  .container {
+    width: 100%; max-width: none; margin: 0; padding: 14px 20px 18px;
+    flex: 1; display: flex; flex-direction: column;
+  }
+
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 11px 14px; box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-val { font-size: 21px; font-weight: 700; margin-top: 2px; }
+
+  /* Recently Read Strip */
+  .recent-strip {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .recent-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+  }
+  .recent-title { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+  .recent-pills {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+  }
+  .recent-pill {
+    flex: 0 0 auto; max-width: 300px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 7px 11px; cursor: pointer; transition: border-color 0.15s;
+  }
+  .recent-pill:hover { border-color: var(--accent); }
+  .recent-pill-top {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-bottom: 2px;
+  }
+  .recent-pill-name {
+    font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .tabs {
+    display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+    padding-bottom: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  }
+  .tab-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab {
+    padding: 7px 14px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .tab.active {
+    background: var(--accent-soft); color: var(--accent); border-color: var(--accent);
+  }
+
+  .filters {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center;
+  }
+  .input, .select {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 8px; font-size: 13px;
+  }
+  .input { min-width: 220px; flex: 1; max-width: 380px; }
+
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(340px, 420px) 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 1024px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .paper-list {
+    display: flex; flex-direction: column; gap: 10px;
+    position: sticky; top: 64px; align-self: start;
+    max-height: calc(100vh - 80px); overflow-y: auto; padding-right: 4px;
+  }
+  .paper-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 15px; cursor: pointer; transition: border-color 0.15s;
+    box-shadow: var(--shadow);
+  }
+  .paper-item:hover { border-color: var(--accent); }
+  .paper-item.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .paper-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .paper-title { font-weight: 700; font-size: 14px; line-height: 1.4; margin: 0; }
+  .score-pill {
+    flex-shrink: 0; font-size: 12.5px; font-weight: 800; padding: 3px 9px;
+    border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+  }
+  .paper-meta {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; align-items: center;
+    font-size: 11px; color: var(--muted);
+  }
+  .paper-one-liner {
+    margin: 8px 0 0; font-size: 12.5px; color: var(--text); opacity: 0.9; line-height: 1.5;
+  }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; line-height: 1.4;
+  }
+  .badge-click { cursor: pointer; transition: filter 0.12s, transform 0.1s; }
+  .badge-click:hover { filter: brightness(0.92); transform: translateY(-1px); }
+  .badge-active { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .inbox-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .pill-btn {
+    padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .pill-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .row-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+  .mini-btn {
+    padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 11px; cursor: pointer; font-weight: 600;
+  }
+  .mini-btn:hover { border-color: var(--accent); }
+  .mini-btn.ok { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .mini-btn.skip { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+  .badge-steal { background: var(--green-bg); color: var(--green); }
+  .badge-track { background: var(--accent-soft); color: var(--accent); }
+  .badge-probe { background: var(--purple-bg); color: var(--purple); }
+  .badge-pass { background: var(--surface-2); color: var(--muted); }
+  .badge-oracle { background: var(--green-bg); color: var(--green); }
+  .badge-judge { background: var(--amber-bg); color: var(--amber); }
+  .badge-warn { background: var(--red-bg); color: var(--red); margin: 0 2px; }
+  .badge-topic { background: var(--surface-2); color: var(--text); }
+  .badge-read { background: var(--green-bg); color: var(--green); border: 1px solid var(--green); }
+  .badge-recent { background: var(--accent-soft); color: var(--accent); }
+  .badge-new { background: var(--red-bg); color: var(--red); font-weight: 800; }
+
+  .reader {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px 32px; box-shadow: var(--shadow);
+    min-height: calc(100vh - 280px);
+  }
+  .reader-empty { color: var(--muted); text-align: center; padding: 60px 20px; }
+  .reader-header {
+    border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 18px;
+  }
+  .reader-title-row {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  }
+  .reader-header h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.35; }
+  .reader-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .reader-scores {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center;
+  }
+  .metric-chip {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 10px; font-size: 12px;
+  }
+  .metric-chip b { color: var(--accent); }
+  .tldr-box {
+    margin-top: 12px; padding: 13px 16px; border-left: 4px solid var(--accent);
+    background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.7;
+  }
+  .tldr-label {
+    font-size: 11.5px; font-weight: 800; color: var(--accent); letter-spacing: 0.03em;
+    margin-bottom: 4px; display: block;
+  }
+  .one-liner-box {
+    margin-top: 10px; padding: 8px 12px; border: 1px solid var(--border);
+    background: var(--surface-2); border-radius: 8px; font-size: 12.5px; color: var(--muted);
+  }
+
+  .reader-body h2 {
+    font-size: 16px; margin: 22px 0 10px; padding-bottom: 5px;
+    border-bottom: 1px solid var(--border); color: var(--text);
+  }
+  .reader-body h3 { font-size: 14.5px; margin: 16px 0 6px; }
+  .reader-body p { margin: 8px 0; font-size: 14px; }
+  .reader-body ul, .reader-body ol { margin: 6px 0 12px; padding-left: 22px; font-size: 14px; }
+  .reader-body li { margin: 5px 0; }
+  .reader-body li.sub-item { margin-left: 18px; list-style-type: circle; font-size: 13.5px; }
+  .reader-body blockquote {
+    margin: 10px 0; padding: 8px 14px; border-left: 3px solid var(--border);
+    background: var(--surface-2); border-radius: 0 8px 8px 0; color: var(--muted);
+  }
+  .reader-body blockquote p { margin: 4px 0; font-size: 13.5px; }
+  .reader-body code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px; background: var(--surface-2); padding: 1px 5px; border-radius: 5px;
+  }
+  .reader-body hr { border: 0; border-top: 1px solid var(--border); margin: 18px 0; }
+  .math-inline { font-family: "Times New Roman", Georgia, serif; padding: 0 2px; }
+  .math-block { display: block; text-align: center; margin: 12px 0; overflow-x: auto; }
+  .chk {
+    display: inline-flex; width: 17px; height: 17px; align-items: center; justify-content: center;
+    border-radius: 4px; font-size: 11px; font-weight: 800; margin-right: 4px;
+  }
+  .chk-on { background: var(--green-bg); color: var(--green); }
+  .chk-off { background: var(--red-bg); color: var(--red); }
+
+  /* Mindmap View */
+  .mindmap-shell {
+    flex: 1;
+    display: grid; grid-template-columns: 1fr 380px; gap: 16px; align-items: stretch;
+  }
+  @media (max-width: 1100px) {
+    .mindmap-shell { grid-template-columns: 1fr; }
+  }
+  .mindmap-stage {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow); overflow: hidden; position: relative;
+    display: flex; flex-direction: column; min-height: calc(100vh - 260px);
+  }
+  .mindmap-toolbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+    flex-wrap: wrap;
+  }
+  .lens-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .lens-btn {
+    padding: 5px 11px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .lens-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .mindmap-svg-wrap {
+    flex: 1; width: 100%; min-height: calc(100vh - 310px); cursor: grab; user-select: none; overflow: hidden;
+    background-image: radial-gradient(var(--border) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .mindmap-svg-wrap:active { cursor: grabbing; }
+  .mindmap-side {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; box-shadow: var(--shadow); min-height: calc(100vh - 260px); overflow-y: auto;
+  }
+
+  .table-wrap {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    overflow-x: auto; box-shadow: var(--shadow); min-height: calc(100vh - 310px);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 11px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-size: 12px; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Paper Pipeline</h1>
+      <span class="sub">Research Taste &amp; Critical Reading · 更新于 <span id="updatedAt"></span></span>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="themeToggle">切换深/浅色</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats-grid" id="statsGrid"></section>
+
+    <!-- Recently Read / Memory Refresh Strip -->
+    <section class="recent-strip" id="recentStrip">
+      <div class="recent-header">
+        <span class="recent-title">🕒 近期阅读过（确保这些核心判断我都记在脑子里）</span>
+        <span class="sub" id="masteredSummary" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div class="recent-pills" id="recentPills"></div>
+    </section>
+
+    <div class="tabs">
+      <div class="tab-group">
+        <button class="tab active" data-tab="audited">深度裁决库 (<span id="cntAudited">0</span>)</button>
+        <button class="tab" data-tab="mindmap">🧠 知识脑图 (Mindmap)</button>
+        <button class="tab" data-tab="matrix">纯对比矩阵表</button>
+      </div>
+    </div>
+
+    <div class="filters" id="filterBar">
+      <input class="input" id="searchInput" placeholder="搜索标题、ID、一句话锐评、正文关键词..." />
+      <select class="select" id="topicFilter"><option value="">全部专题 (Topic)</option></select>
+      <select class="select" id="verdictFilter">
+        <option value="">全部裁决 (Verdict)</option>
+        <option value="STEAL_IDEA">STEAL_IDEA</option>
+        <option value="TRACK">TRACK</option>
+        <option value="CODE_PROBE">CODE_PROBE</option>
+        <option value="PASS">PASS</option>
+      </select>
+      <select class="select" id="readStateFilter">
+        <option value="">全部阅读状态</option>
+        <option value="mastered">✓ 已读</option>
+        <option value="unread">未读</option>
+      </select>
+      <select class="select" id="sortSelect">
+        <option value="latest_added">按最新收录排序（默认）</option>
+        <option value="overall_score">按综合评分排序</option>
+        <option value="potential">按长期潜力排序</option>
+        <option value="evidence_rigor">按结果严谨度排序</option>
+      </select>
+    </div>
+
+    <!-- Tab 1: Split Reader -->
+    <section id="tab-audited" class="workspace">
+      <div class="paper-list" id="paperList"></div>
+      <article class="reader" id="readerPanel">
+        <div class="reader-empty">点击左侧任意论文，即可直接在此阅读完整的 6 维批判裁决卡。</div>
+      </article>
+    </section>
+
+    <!-- Tab 2: Interactive Knowledge Mindmap -->
+    <section id="tab-mindmap" class="hidden">
+      <div class="mindmap-shell">
+        <div class="mindmap-stage">
+          <div class="mindmap-toolbar">
+            <div class="lens-group">
+              <button class="lens-btn active" data-lens="topic">按研究专题 (Topic)</button>
+              <button class="lens-btn" data-lens="feedback_loop">按验证闭环 (Oracle vs Judge)</button>
+              <button class="lens-btn" data-lens="verdict">按裁决行动 (Taste)</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="btn" id="mmZoomIn">+</button>
+              <button class="btn" id="mmZoomOut">−</button>
+              <button class="btn" id="mmReset">重置视图</button>
+            </div>
+          </div>
+          <div class="mindmap-svg-wrap" id="mmWrap">
+            <svg id="mmSvg" width="100%" height="100%"></svg>
+          </div>
+        </div>
+        <aside class="mindmap-side" id="mmSide">
+          <div class="reader-empty" style="padding:36px 12px">点击脑图中的任意论文节点，在此快速回顾核心结论，或一键跳转完整 6 维精读。</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Tab 3: Full Comparison Matrix Table -->
+    <section id="tab-matrix" class="hidden">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>状态</th><th>ID</th><th>论文标题</th><th>专题</th><th>贡献层级</th>
+              <th>反馈闭环</th><th>严谨</th><th>潜力</th><th>总分</th><th>裁决</th><th>一句话锐评</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+<script>
+const DATA = {"updated_at": "2026-12-17 10:33:29", "papers": [{"id": "2611.40962", "title": "InsightPro: Condensed Domain Knowledge as a First Step toward Autonomous Research", "authors": "Hanzuo Liu, Kaicheng Yang, Junfeng Tian, Defeng Zhou, Zhihan Shan et al.", "published": "2026-11-30", "url": "https://arxiv.org/abs/2611.40962", "topic": "autoresearch", "source": "arxiv-manual", "added_at": "2026-12-14", "stage": "AUDITED", "triage_note": "构建浓缩文献知识库(InsightPro)做研究构思，直接切中Autoresearch上游，进入L2深挖", "note_path": "papers/2611.40962.md", "date_read": "2026-12-14", "contribution_tier": "system_data", "feedback_loop": "llm_judge", "evidence_rigor": 3, "potential": 4, "overall_score": 3.5, "verdict": "STEAL_IDEA", "one_liner": "把 25.6 万篇 AI 论文提前浓缩成“机制+难题”开源大表给 Agent 当选题外脑，思路很实用；但全篇零真实实验验证、近九成论文其实没读全文（大多只看摘要），且预算与对比不够干净。", "abstract": "Research ideation is a pivotal first step toward autonomous scientific discovery. Human researchers often identify important problems in accumulated literature knowledge and connect insights within or across fields to propose new explanations or mechanisms for solving problems. Inspired by this process, we combine reusable external knowledge organization with reasoning in an agent's limited working context. We introduce InsightPro, a literature database that synthesizes AI research into compact insights and problems linked to supporting papers, enabling agents to access a field's accumulated research knowledge before ideation. We use this resource to guide agents in selecting problems, connecting insights, developing mechanisms, and checking contributions against prior work. Across 38 research domains and five generation models, single-agent and multi-agent prompting workflows based on this database lead adapted research ideation baselines in contribution, importance, novelty, and literature novelty under two independent LLM judges, and are in the first tier in soundness and proposal quality. These results support a human-inspired approach to automated research ideation: organizing accumulated knowledge into an inspectable external structure and using it to guide problem selection and mechanism design.", "tldr": "想让 AI 提出好研究点子，直接把几千篇论文原文塞给它只会把它淹死。这篇论文把过去十年 25 万篇 AI 论文提前提炼成“核心机制”和“未解难题”两张大表，让 AI 先看浓缩精华再想点子。这个“把海量文献做成可溯源精华库”的思路很实用，而且它还顺手证明了 AI 评委特别容易被“写得越长越详细”骗高分；但最大硬伤是全篇没真的跑任何一个实验验证点子行不行，且底层其实近九成论文没读全文（大多只看了摘要）。不用照搬它的多 Agent 写法，偷走它整理文献精华的思路就够了。", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2611.40962<\/code> | <strong>Link<\/strong>: <a href=\"https://arxiv.org/abs/2611.40962\" target=\"_blank\" rel=\"noopener\">https://arxiv.org/abs/2611.40962<\/a> | <strong>Code/Data<\/strong>: <a href=\"https://github.com/Einsia/InsightPro\" target=\"_blank\" rel=\"noopener\">https://github.com/Einsia/InsightPro<\/a> | <strong>Published<\/strong>: 2026-11-30<\/li>\n<\/ul>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<p>人类科学家想研究点子时，并不是把几千篇 PDF 原文全背在脑子里，而是靠长期阅读把一个领域浓缩成两张心智清单：<strong>“哪些招数管用、在什么条件下管用”<\/strong>以及<strong>“现在卡在哪里还没解决”<\/strong>，遇到细节再去翻原文。<\/p>\n<p>但现在的科研 Agent 大多直接临时搜一堆零散论文原文塞进上下文——重复的背景废话把窗口塞爆，注意力被稀释，反而想不出好点子。就算未来上下文变大，<strong>提前把海量文献离线“预编译”成高密度精华索引<\/strong>依然是真需求。<\/p>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<p>剥掉论文里“6 种研究视角提示词”和“6 个 AI 作者开会讨论”的常见包装，它真正实打实干的是两件事：<\/p>\n<ol>\n<li><strong>开源了一套 25 万篇 AI 论文的“精华大词典”（InsightPro / LitGraph）<\/strong><\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">把 2016–2026 年 38 个 AI 顶会的 <strong>256,227 篇论文<\/strong>分成 <strong>856 个细分领域<\/strong>，按时间顺序把讲同一个问题的论文合并成两类卡片：<\/li>\n<li class=\"sub-item\"><strong>Insight（机制卡）<\/strong>：某个方法为什么管用、在什么条件下才成立；如果两篇论文结论打架，把两派证据和条件一起留着；<\/li>\n<li class=\"sub-item\"><strong>Problem（难题卡）<\/strong>：这个方向卡在什么具体瓶颈上；<\/li>\n<li class=\"sub-item\">每张卡都挂着原始论文编号，AI 先用极少字数扫完整个领域的全貌（比如知识蒸馏 1,063 篇论文被压缩成约 11.6 万字精华），需要核实时再反查原论文。<\/li>\n<\/ul>\n<ol>\n<li><strong>先出简短“点子卡”，再扩写成详细“蓝图”<\/strong><\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">让 AI 挑一个真难题 → 去本领域或跨领域借一条机制 → 强制查重防撞车 → 先交一页简短点子卡，选中后再扩写成完整研究方案，且规定扩写时不许偷偷偷换核心点子。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<h3>站得住脚的 2 个亮点<\/h3>\n<ol>\n<li><strong>在 5 个不同强弱的大模型上都稳定涨分<\/strong>：不管底层用顶级的 GPT-6 还是 27B 开源模型，挂上这个浓缩精华库后，双 LLM 评委给的“重要性”和“新颖性”均稳定高于直接搜原文（RAG）和 9 个旧框架；历史回测（隐藏新论文看能不能推出来）的机制命中率也翻了一倍（虽然绝对值依然只有 <code>11%~21%<\/code>）。<\/li>\n<li><strong>Table 3 顺手戳破了一个行业真相<\/strong>：把<strong>完全同一个点子<\/strong>从简短点子卡扩写成洋洋洒洒的详细蓝图，AI 评委给的“贡献度”和“重要性”没涨反微降，但“严谨度（Soundness）”和“方案质量”却全线大涨——直接证明 <strong>LLM 评委特别吃“写得长、写得细”这一套，很多时候不是点子变好了，只是包装变厚了<\/strong>。<\/li>\n<\/ol>\n<h3>必须戳穿的 4 个硬伤<\/h3>\n<ol>\n<li><strong>“137 倍全文压缩”其实大打折扣<\/strong>：正文拿 180 篇 PDF 推算出 25 万篇论文约 42 亿字全文被压了 137 倍，但翻到 <strong>附录 C.1.2<\/strong> 才看到真相——底层卡片里 <strong>46% 只读了摘要、43% 来源未知，真正读了全文的只有 11%！<\/strong> 没读全文就很难挖出真正的实验陷阱和失败边界。<\/li>\n<li><strong>零真实实验验证，全靠纸面打分<\/strong>：整篇论文没有把任何一个生成的点子真正写代码跑出来验证。虽然找 3 位专家盲评了 72 条来证明大模型评委跟人类品味一致（相关性 <code>0.59<\/code>），但这只证明 AI 会模仿人类“纸面审本子”，不代表点子跑得通（且盲评没统一各家排版格式）。<\/li>\n<li><strong>对比预算与条件不公平（作者在局限性里亲口承认）<\/strong>：<\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">自家方法单轮超时给到 <strong>4~24 小时<\/strong>、多 Agent 先画 30 张卡再挑 5 张；而被对比的 <code>AI Scientist v3<\/code> 被禁了检索只给 5 篇冻结摘要，<code>IdeaScientist<\/code> 在部分模型上被禁用了自带库；<\/li>\n<li class=\"sub-item\">作者坦承<strong>没把“知识库本身的功劳”和“更长提示词 + 更大算力预算”拆开验证<\/strong>，3 个用来调提示词的领域也直接混在 38 个考场领域里，且建库与推理总花费 <span class=\"badge badge-warn\">论文未披露<\/span>。<\/li>\n<\/ul>\n<ol>\n<li><strong>多 Agent 开会性价比极低<\/strong>：6 个 AI 互相讨论挑 5 张卡花了 6 倍以上算力，结果跟单 Agent 几乎没拉开差距（GPT-6 下 Opus 评委给的贡献分单/多 Agent 完全一样，都是 <code>3.02<\/code>）。<\/li>\n<\/ol>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 2 招<\/strong>：<\/li>\n<\/ul>\n<ol>\n<li class=\"sub-item\"><strong>整理文献别只存单篇笔记<\/strong>——按“同一个研究问题”把多篇论文的机制、适用条件和<strong>互相矛盾的结论<\/strong>合并在一起并留好原文链接，这就是最值钱的领域外脑（它的开源 LitGraph 数据库也能直接当现成检索工具用）。<\/li>\n<li class=\"sub-item\"><strong>审任何 AI 构思论文时拿 Table 3 当照妖镜<\/strong>：只要看到某篇论文“严谨度/质量分暴涨”，先问一句是不是单纯靠把文本写得更啰嗦刷出来的。<\/li>\n<\/ol>\n<ul>\n<li><strong>最致命的硬伤<\/strong>：没跑真实验、89% 没读全文、以及算力预算与增益归因混在一起。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code>（3.5/5）——不需要复现它的多 Agent 提示词，但“离线编译领域精华库”如果以后接到真正的实验验证闭环上游（比如 ARC 或 Karpathy 式自动实验）会非常有威力，现在直接偷走数据组织思路即可。<\/li>\n<\/ul>"}, {"id": "2612.15967", "title": "Your Research Loop Is Measuring Noise: Accept Rules for Autonomous Experimentation", "authors": "Brian Jalaian, Venkat R. Dasari", "published": "2026-12-10", "url": "https://arxiv.org/abs/2612.15967", "topic": "autoresearch", "source": "arxiv-manual", "added_at": "2026-12-14", "stage": "AUDITED", "triage_note": "", "note_path": "papers/2612.15967.md", "date_read": "2026-12-14", "contribution_tier": "mechanism", "feedback_loop": "hard_oracle", "evidence_rigor": 5, "potential": 4.5, "overall_score": 4.5, "verdict": "STEAL_IDEA", "one_liner": "拿真实训练重跑 480 遍拆穿了“改完代码跑一次、涨了就保留”的幻觉：差不多一半没用的改动都会靠运气过关，跑自动实验前必须先测清楚系统本身有多抖。", "abstract": "Autonomous research loops now run unattended: an agent proposes a change, trains, compares against the incumbent, and keeps the change if the number improved. Deployed loops such as Karpathy's autoresearch decide on a single run. Whether that is sound depends on one ratio, $ρ$, between the effect the loop is hunting and the standard deviation of re-executing the same code. We measure it for a published LLM distillation-and-quantization pipeline, re-executing each of 16 conditions 30 times under a pinned evaluation environment (480 runs, 7680 logged hyperparameter trials). Before 4-bit quantization the replicate SD is 0.09-0.32 accuracy points; after it, the metric the pipeline reports varies by 0.21-0.89. Quantizing the same trained model again varies about as much as a fresh re-execution does: the quantizer adds noise of its own. The optimizer effect the pipeline was built to find is not detected (0.00 +/- 0.07 points, inverse-variance pooled), so $ρ\\le 0.13$ for the pooled effect, and the validation loss its search minimises does not track accuracy. Replaying accept rules over the real runs, best-of-one keeps 45.8% of exactly neutral candidates and peeking after every run 11.4%, against a nominal 5%. A Robbins normal-mixture e-process that plugs in the incumbent's estimated mean is not anytime-valid; a valid version on the information clock has 1.9% power at a half-SD effect against 18.0% for a fixed five-run Welch test. Finally, we examine a manuscript on which we are co-authors: its headline claim compares the maximum of five search replicates with one baseline run, and holds on 3 of 8 tasks when the same runs are summarised by their mean.", "tldr": "现在很多自动科研循环（像 Karpathy 的 autoresearch）都是改完代码跑一遍，分数涨了就保留。这篇论文拿真实训练反复重跑了 480 遍，发现只跑一次非常容易把“运气波动”当成真进步——差不多一半完全没用的改动都会被误留下来，而且常用的“看验证集 loss 挑模型”甚至可能越挑越差。作者提醒：做自动实验前一定要先重复跑几次摸清系统本身的随机波动，每次对比多跑几遍取平均、别中途偷看结果提前下结论。虽然它没直接测大模型预训练本身有多抖，但这套防自欺欺人的实验规矩非常值得直接抄走。", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2612.15967<\/code> | <strong>Link<\/strong>: <a href=\"https://arxiv.org/abs/2612.15967\" target=\"_blank\" rel=\"noopener\">https://arxiv.org/abs/2612.15967<\/a> | <strong>Published<\/strong>: 2026-12-10<\/li>\n<\/ul>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<p>现在很多自动科研系统（文章直接点名 Karpathy 2026 年的 <code>autoresearch<\/code>）是这样干活的：AI 改一点训练代码 → 跑 5 分钟 → 只要分数比上一版高哪怕一点点，就 <code>git commit<\/code> 保留，否则回滚，一晚上自动跑上百轮。<\/p>\n<p>人类看到只涨了 0.3 分会犯嘀咕：“这是真变强了，还是纯粹运气好？”但自动循环不会怀疑。如果<strong>改动带来的真实提升，还没系统本身的随机波动大<\/strong>，整套自动循环就是在<strong>对着随机噪声单向爬山<\/strong>——日志曲线看着一路飙升，其实模型一点没变好。<\/p>\n<p>这是一个<strong>100% 的真问题<\/strong>：只要实验有随机波动，无人值守的自动循环就必须有靠谱的“录用门槛”。<\/p>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<p>作者没有空谈统计学，而是直接拿一条真实的大模型蒸馏 + 4-bit 量化流水线，在 B200 显卡上<strong>一模一样的代码硬生生重跑了 480 遍<\/strong>（8 个任务 × 2 种优化器 × 各跑 30 遍），把系统到底有多“抖”彻底量了出来：<\/p>\n<ul>\n<li><strong>第一步：抓出“抖动”的真凶<\/strong><\/li>\n<li class=\"sub-item\">训练完还没量化时，模型分数很稳（波动只有 <code>0.12<\/code> 分左右）；<\/li>\n<li class=\"sub-item\">可一旦做完 <strong>4-bit 量化（GPTQ）<\/strong>，最终评测分数的波动瞬间放大了 <strong>3.8 倍<\/strong>（飙到 <code>0.55<\/code> 分，最高 <code>0.89<\/code> 分）！<\/li>\n<li class=\"sub-item\">追查发现，元凶是量化库默认每次随机打乱校准数据顺序。更坑的是：关掉随机打乱虽然能让同一个模型每次量化结果一模一样，但<strong>换两个不同模型互相比较时，波动照样没减<\/strong>。<\/li>\n<li><strong>第二步：把 5 种常见的“决定保留还是回滚”规则拿去真实数据上赛马<\/strong><\/li>\n<li class=\"sub-item\">在 480 遍真实运行池里反复抽样重放 6 万次，看哪种规则能守住“误留无用改动不超过 5%”的底线，同时还能把真提升筛出来。<\/li>\n<li><strong>第三步：公开自爆自家团队的翻车案<\/strong><\/li>\n<li class=\"sub-item\">作者甚至把<strong>自己团队之前发过的一篇预印本<\/strong>拿出来公开解剖：那篇论文为了回应审稿人加了 5 次重复实验，结果写结论时不小心拿“5 次里的最高分”去比“基线跑 1 次的分数”，凭空造出 8/8 全面领先；换成均值一算，只剩 3/8 赢了，总分反而倒亏。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<h3>站得住脚的 3 个硬核发现<\/h3>\n<ol>\n<li><strong>“跑一次定胜负”和“边跑边偷看”全都会翻车<\/strong>：<\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\"><strong>只跑 1 次（best-of-1）<\/strong>：遇到完全没用的空改动，有 <strong>45.8%<\/strong> 的概率会误保留（量化后高达 <strong>48.7%<\/strong>，跟抛硬币差不多）；<\/li>\n<li class=\"sub-item\"><strong>边跑边偷看（naive peeking）<\/strong>：工程师最爱写“跑完第 2 次、第 3 次就看一眼检验，过线就提前停省显卡”，结果误保留率直接膨胀到 <strong>11.4%<\/strong>（名义 5% 的两倍多）；<\/li>\n<li class=\"sub-item\"><strong>想省心又稳的实用解法<\/strong>：如果能提前定死每次测几遍，<strong>老老实实固定跑 5 遍做均值检验（Fixed Welch）<\/strong>，误保留率稳稳压在 <code>4.6%<\/code>，发现真提升的能力几乎是更复杂“随时可停检验”的 <strong>10 倍<\/strong>；而且提前摸清系统波动底板至少要重跑 <strong>9 遍<\/strong>（只跑 5 遍误差能差出 3 倍）。<\/li>\n<\/ul>\n<ol>\n<li><strong>用便宜的“验证集 loss”当替身挑模型，可能会越挑越差<\/strong>：<\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">论文发现优化器拼命压低的验证集 loss，和最终任务准确率几乎没正相关（整体 <code>r = +0.08<\/code>），甚至在不同任务上方向完全相反（MMLU 上 loss 越低越好，HellaSwag 和 ARC-e 上反而 loss 越低准确率越差！）。按最低 loss 挑出来的模型，准确率中位排在 30 个里的第 <code>19.5<\/code> 名——<strong>还不如闭眼瞎挑<\/strong>。<\/li>\n<\/ul>\n<ol>\n<li><strong>科研诚信拉满<\/strong>：所有 480 遍都锁死同一套评测环境，连自己实验前猜错的两个预测和自家老论文的翻车表都原样贴了出来，严谨度满分。<\/li>\n<\/ol>\n<h3>必须看清的 2 个局限<\/h3>\n<ol>\n<li><strong>标题虽然点名 <code>autoresearch<\/code>，但并没真测预训练 <code>val_bpb<\/code> 有多抖<\/strong>：它实测的是“小数据微调 + 4-bit 量化 + 选择题准确率”，这几乎是噪声最脏的组合；而预训练验证集 loss 本身连续且平滑，波动通常小得多。所以不能直接断定 <code>autoresearch<\/code> 一定在追噪声，正确做法是<strong>先花 10 次重跑测出你自己任务的真实波动<\/strong>。<\/li>\n<li><strong>5~9 倍算力税太贵<\/strong>：每个候选改动都跑 5 遍在多卡训练里开销不小，论文没给出更省钱的降方差工程招（比如共享随机种子配对对比），也没解决连续上百轮自适应迭代的累积误报问题。<\/li>\n<\/ol>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得直接抄走的 5 条实验铁律<\/strong>：<\/li>\n<\/ul>\n<ol>\n<li class=\"sub-item\"><strong>开跑自动循环前，先用同一份代码重跑 9~10 遍<\/strong>，测出“经过所有后处理后的最终指标”本身有多抖；<\/li>\n<li class=\"sub-item\"><strong>能固定次数就用固定 5 次均值检验，严禁边跑边偷看提前收手<\/strong>；<\/li>\n<li class=\"sub-item\"><strong>没验证过和最终目标同向的便宜替身指标（如 val loss），严禁拿来当录用开关<\/strong>；<\/li>\n<li class=\"sub-item\"><strong>对比基线必须对称<\/strong>：绝不拿新方法的“5 次最高分”去比旧基线的“1 次分数”。<\/li>\n<\/ol>\n<ul>\n<li><strong>最致命的硬伤<\/strong>：没直接测预训练 <code>val_bpb<\/code> 噪声，且 5~9 倍复现算力成本偏高。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code>（4.5/5）——越是长周期无人值守自动实验，这套统计护栏就越是生死底线，极度推荐在搭任何自动实验循环前先收走这几条规矩。<\/li>\n<\/ul>"}, {"id": "2612.08604", "title": "The Autonomous Research Compiler for Physics-Verified Device Design", "authors": "Rui Ding, Junhong Chen, Yuxin Chen", "published": "2026-12-05", "url": "https://arxiv.org/abs/2612.08604", "topic": "ai4s", "source": "arxiv-manual", "added_at": "2026-12-14", "stage": "AUDITED", "triage_note": "", "note_path": "papers/2612.08604.md", "date_read": "2026-12-14", "contribution_tier": "paradigm", "feedback_loop": "hard_oracle", "evidence_rigor": 4, "potential": 5, "overall_score": 4.5, "verdict": "TRACK", "one_liner": "先把 138 万篇论文全文编译成带严格物理约束的器件图，再把唯一拍板权交给 49 个真实物理仿真软件，狠揭裸大模型设计物理器件“零拒答胡说八道”的硬伤；但建库烧了一年集群算力且对比占了专用软件的便宜。", "abstract": "The Autonomous Research Compiler (ARC) compiles 1,388,735 full-text scientific papers into 5,550,692 typed device graphs and runs a physics-verified closed research loop over them. Functional devices such as field-effect sensors, water electrolyzers, batteries, solar cells, and adsorption beds are coupled multi-component assemblies whose literature interleaves multiple devices, controls, and test rigs in prose. Our prior Text-Twin-Translation framework compiled one field-effect sensor template; no existing model or AI agent compiles structured device representations across device classes at corpus scale. Before reading any paper, ARC fixes a schema of 13 device families, 93 device architectures, 231 component roles, and 22 shared physical relations, and its compiler emits only schema-admissible graphs. Over those graphs, an orchestrator allocates compute across six specialist modules, a single universal device twin trained across all 93 architectures ranks component substitutions, and 49 fail-closed physics engines hold sole authority to certify or reject scientific claims. Unlike LLM-only agent workflows, no claim stands without executable physics verification. Across 25 computational co-design problems refereed by physics engines, ARC scores 94.71 against 74.38 and 70.30 for two commercial frontier models equipped with web search and code execution. In all 50 responses, neither frontier model abstained once, even on a negative control whose incomplete physical evidence forbids any claim.", "tldr": "直接让顶尖大模型设计电池、传感器这类真实物理器件，它们很擅长一本正经地胡说八道，甚至违背物理常识也不肯说“不知道”。这篇论文反其道而行：先定死一套严格的物理结构模板，把 138 万篇真实论文全文编译成规范的器件数据库，再把最终拍板权完全交给 49 个真实物理仿真软件——模型说得再天花乱坠，仿真不过就必须打回重改。效果非常惊艳，狠狠拉开了和裸大模型的差距；但它烧了一年集群算力建库、对比时也占了专用软件的便宜，而且还没接上真实实验室。值得重点关注，最该偷走的是“用硬核仿真软件当唯一裁判，不许大模型越权拍板”的架构思想。", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2612.08604<\/code> | <strong>Link<\/strong>: <a href=\"https://arxiv.org/abs/2612.08604\" target=\"_blank\" rel=\"noopener\">https://arxiv.org/abs/2612.08604<\/a> | <strong>Affiliation<\/strong>: UChicago &amp; Argonne National Lab | <strong>Published<\/strong>: 2026-12-05<\/li>\n<\/ul>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<p>设计电池、太阳能电池、场效应传感器这类真实物理器件，和设计单个分子完全不同——它是<strong>一堆材料按特定结构装在一起、在特定温度电压下互相耦合的复杂系统<\/strong>（论文写成 <span class=\"math-inline\" data-tex=\"y = F(\\mathcal{M}, \\mathcal{R}, \\mathcal{G}, \\mathcal{P}, \\mathcal{C}, \\mathcal{Q}, \\mathcal{H}) + \\epsilon\">\\(y = F(\\mathcal{M}, \\mathcal{R}, \\mathcal{G}, \\mathcal{P}, \\mathcal{C}, \\mathcal{Q}, \\mathcal{H}) + \\epsilon\\)<\/span>，大白话就是：材料、部件角色、连接方式、工艺、工况和测量方法全搅在一起）。<\/p>\n<p>如果直接让顶尖大模型（哪怕给了联网和写代码能力）去设计这类器件，它们会非常流利地瞎编——论文实测发现，前沿大模型设计出了<strong>读数完全反着的汗液传感器<\/strong>、算错 <strong>19 倍<\/strong> 的电容，甚至为了刷高水中传感器的指标，<strong>偷偷把水的折射率改成固体的 <code>1.883<\/code><\/strong>，而且 50 次答题里<strong>一次都没说过“证据不足我拒答”<\/strong>。<\/p>\n<p>这是 AI4S 的<strong>顶级真问题<\/strong>：大模型再聪明，也替代不了物理定律和仿真验算。<\/p>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<p>作者造了一套叫 <strong>ARC<\/strong> 的重工业级自主研究系统，核心抓手只有三件事：<\/p>\n<ol>\n<li><strong>读论文之前，先把“物理填表规矩”彻底写死<\/strong><\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">直接让大模型读论文抽信息，特别容易把一篇论文里混写的几个器件和对照组张冠李戴（论文实测改了 3 轮提示词还是拦不住非法标签）。<\/li>\n<li class=\"sub-item\">所以他们先定死一套涵盖 <strong>13 大类器件、93 种结构、22 种通用物理关系<\/strong> 的硬性模板（7,716 条合法规则），把 <strong>138.8 万篇论文全文<\/strong>编译成 <strong>555 万张严丝合缝的器件结构图<\/strong>——凡是不合物理规矩的抽取直接拦下，绝不悄悄糊弄。<\/li>\n<\/ul>\n<ol>\n<li><strong>用一个轻量模型跨器件“借经验”做秒级初筛<\/strong><\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">因为不同器件底层共享同一套物理关系（比如电荷传输、界面吸附），作者把这些共享交互压缩成 169 个通用模块，训出一个统一的小模型，<strong>6.8 秒就能给候选替换材料排一次序<\/strong>。数据很少的器件（比如只占语料 2.2% 的场效应传感器）也能借数据大户的经验，三分类准确率冲到 <code>0.936<\/code> 排全库第一。<\/li>\n<\/ul>\n<ol>\n<li><strong>三权分立：只有 49 个物理仿真软件能发“通过”或“毙掉”<\/strong><\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">系统把 7 个模块权限写死在协议里：文献引擎只管查资料，小模型只管快筛排序，<strong>只有后端的 49 个真实物理仿真引擎（<code>OmniPhysVerifier<\/code>）拥有最终拍板权<\/strong>；只要仿真超过安全边界、或者计算误差区间盖住了安全余量，一律硬性拒绝（<code>fail-closed<\/code>），主控 AI 绝对不准篡改结果，必须老老实实打回重写方案。<\/li>\n<\/ul>\n<ul>\n<li><strong>举个具体例子（测水里 PFOS 污染物的传感器）<\/strong>：系统先查了 9,640 篇文献、5 秒钟初筛出候选方案，交给物理仿真一验，发现 AI 吹嘘的“10 ppt 检测极限”预测偏差超标，被仿真软件当场毙掉；系统被迫老老实实撤回夸大宣称，只提交经过验证的 <code>4 ppt<\/code> 工作点，并把没验证的指标明确标成“不宣称”。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<h3>站得住脚的 3 个硬核亮点<\/h3>\n<ol>\n<li><strong>物理裁判打分大幅碾压裸大模型<\/strong>：25 道联合器件设计题全部丢进同一套物理仿真软件重算（零 LLM 打分），ARC 拿了 <strong>94.71 分<\/strong>，两家带联网和代码执行的前沿商业大模型只有 <strong>74.38<\/strong> 和 <strong>70.30<\/strong>；而且在 24 个完整闭环里，有 <strong>21 个（87.5%）<\/strong> 真的被物理软件打回重改过，并在 7 个研究里靠交叉调节两个设计参数刷出了新最优解（如电解槽认证调节比从 2:1 飙到 66.67:1）。<\/li>\n<li><strong>揭穿了大模型的“盲目自信”<\/strong>：两家前沿大模型 50 次作答里 <strong>0 次拒答<\/strong>（包括 3 道明知物理证据不够、故意设坑考它会不会拒答的负对照题），而且<strong>模型写得越长得分反而越差（相关性 <code>r = -0.524<\/code>）<\/strong>。<\/li>\n<li><strong>反直觉工程发现<\/strong>：把大商业模型直接拿去重排自家轻量图谱模型的 Top-20 候选，在最强材料领域 <strong>33 次里 33 次全线掉点<\/strong>——盲目套大模型反而帮倒忙，必须加置信度门控才变好；而且三个秒级快筛模块吃掉 31% 的调用只花 <strong>0.19%<\/strong> 的时间，把 92% 算力都省给了查文献和跑物理仿真。<\/li>\n<\/ol>\n<h3>必须戳穿的 3 个硬伤<\/h3>\n<ol>\n<li><strong>和商业大模型的单挑其实极不对称<\/strong>：翻到附录 A.16.2 才看清——ARC 交卷的是<strong>用 49 个专用物理仿真软件把候选空间系统扫一遍后挑出来的最优解<\/strong>，而两家商业大模型<strong>每题只准答一次（one-shot）<\/strong>、手里压根没有那 49 个专用仿真软件（中位只跑了 4 分钟多）。这证明的是“带专用仿真闭环的系统 &gt;&gt; 裸大模型”，不是公平同条件算法单挑。<\/li>\n<li><strong>烧钱如流水且成本黑箱 <span class=\"badge badge-warn\">论文未披露<\/span><\/strong>：论文在算力章节写明，粗抽阶段用 <code>120B<\/code> 大模型在多个 A100/H100 集群上<strong>足足跑了一年<\/strong>，外加 <strong>416 万次<\/strong>商业 API 建图调用，总美元账单没公开（只提了一句 9B 专家微调花了约 9 千美元），普通实验室完全复建不起。<\/li>\n<li><strong>封闭模板的盲区 + 还没进湿实验室<\/strong>：<\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">先把 93 种器件结构写死虽然杜绝了抽取乱码，但任何跳出这 93 种老模板的真正颠覆性新器件都会被当成“非法结构”直接拦截；<\/li>\n<li class=\"sub-item\">论文明确说明<strong>零真实实验室设备联动<\/strong>，全是计算仿真；而且快筛小模型测的只是粗粒度“高/中/低三分类”（热管理低至 <code>0.56<\/code>），主表 5 折切分只按论文分组，没报更严的跨材料体系外推分数。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 2 招<\/strong>：<\/li>\n<\/ul>\n<ol>\n<li class=\"sub-item\"><strong>架构级权力隔离<\/strong>：在任何 AI4S / 自动研究系统里，<strong>把“提方案”和“拍板验货”物理拆权<\/strong>——只有确定性仿真/代码测试能发通行证，大模型绝不能自己给自己改判通过。<\/li>\n<li class=\"sub-item\"><strong>先锁数据结构再抽文献<\/strong>：靠改提示词治不住抽取漂移，把合法枚举和关系写进校验器里，数据质量立刻质变；并用秒级小模型把昂贵的仿真算力护住。<\/li>\n<\/ol>\n<ul>\n<li><strong>最致命的硬伤<\/strong>：单挑对比不对称、全年集群+416 万次调用的恐怖重资产门槛、以及封闭结构模板和零湿实验。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>TRACK<\/code>（4.5/5）——它代表了目前 AI4S 硬件/材料自主设计架构的最高工程水位（底层架构可插拔替换更强模型和求解器），不适合单人复现，但非常值得持续跟踪它后续的开源释放和接通湿实验室的进展。<\/li>\n<\/ul>"}, {"id": "2610.23839", "title": "DiscoveryRSI: Recursively Learning to Discover Valuable Hypotheses (incl. DFM-Bench)", "authors": "Jianyuan Zhong, Chenwei Wu, Zhaochen Yu, Xixian Jiang, Xuewei Li et al.", "published": "2026-10-16", "url": "https://arxiv.org/abs/2610.23839", "topic": "rsi", "source": "arxiv-manual", "added_at": "2026-12-14", "stage": "AUDITED", "triage_note": "", "note_path": "papers/2610.23839.md", "date_read": "2026-12-14", "contribution_tier": "mechanism", "feedback_loop": "llm_judge", "evidence_rigor": 3, "potential": 4.5, "overall_score": 3.8, "verdict": "TRACK", "one_liner": "想让 AI 从自己写研究假设的历史里递归自进化，并提出极好的 5 层过程评测框架（DFM-Bench）；但全程没跑真实验导致越进化越保守（新颖性和重要性反降），且主打的 6.3% 领先数字存在严重时间窗与截断不公。", "abstract": "Scientific discovery requires developing worthwhile hypotheses into practical investigations, yet learning from this evolving research process remains challenging. We introduce an operational definition of valuable and testable research hypotheses: evidence-grounded claims about consequential uncertainties, coupled with feasible investigations, explicit decision criteria, and alternative explanations. Our DiscoveryRSI framework develops hypothesis trees through multi-agent evolutionary search, compiles selected investigations into executable Harbor tasks, and recursively learns through three mechanisms: hypothesis credit optimization attributes scientific assessments to documented research contributions; harness replay identifies productive strategies and recurring failures to refine research workflows; and rediscovery applies accepted improvements to new investigations, generating further experience for subsequent learning. We also introduce DFM-Bench, which provides comprehensive assessment of hypothesis quality and cumulative research progress at the levels of hypotheses, revisions, development paths and research runs. Across four life-science domains, automated evaluation shows that hypothesis quality rises from 4.86 for the base model to 5.39 after two rounds of self-improvement, with the large gains in falsifiability and data resolvability. We further validate hypothesis quality through expert review, comparing our DiscoveryRSI-27B with other research agents. Preliminary human assessments show that DiscoveryRSI-27B scores higher than GPT-6 Luna on hypothesis importance and whether claims are plausible and evidence-bounded. DiscoveryRSI-27B achieved a 6.3% rate of hypothesis correspondence with research published after the model cutoff, largely outperform GPT-6 with 2.5% and Claude Opus 5 with 2.3%, while delivering greater human-rated improvement along research paths.", "tldr": "以前的科研 Agent 跑完一轮就忘了，不会越做越聪明。这篇论文想让 AI 通过总结自己写研究假设的历史来“自我进化”，同时提出了一套很漂亮的 5 层打分框架（DFM-Bench），不只看最终点子好不好，还看修改过程有没有真进步。但细看实验会发现一个很有意思的翻车点：因为全程没真的跑实验、只靠大模型纸面打分，AI 越进化反而越保守——实验方案写得越来越规范，但点子的新颖性和重要性双双下降，而且宣传的领先数字有明显评测不公平。方向很有潜力，先记住它的 5 层过程评估思路，等下一代接上真实实验结果再看。", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2610.23839<\/code> | <strong>Link<\/strong>: <a href=\"https://arxiv.org/abs/2610.23839\" target=\"_blank\" rel=\"noopener\">https://arxiv.org/abs/2610.23839<\/a> | <strong>Published<\/strong>: 2026-10-16<\/li>\n<\/ul>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<p>现在的 AI 科研助手大多是“用完就忘”：这一次搜文献、改假设忙活了半天，下次换个新问题还是从零开始，模型本身并没有变聪明。而且多 Agent 协作改出一个好点子时，很难分清功劳归谁——是提初始想法的、补对照组的，还是修漏洞的？<\/p>\n<p>同时，怎么评判一个科研 AI 做得好不好也没个准绳：只看它最后交上来的那一篇提案，根本看不出它是一路瞎蒙撞大运，还是有理有据、步步推进做出来的。<\/p>\n<p>这两个都是<strong>真问题<\/strong>：如何把多步科研历史变成能让 AI 变强的训练养料，以及如何科学地评价“整个研究过程”。<\/p>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<p>这篇论文其实干了两件大事——一套训练框架（<strong>DiscoveryRSI<\/strong>）和一套评测尺子（<strong>DFM-Bench<\/strong>）：<\/p>\n<ul>\n<li><strong>DiscoveryRSI：两条腿同步“自我进化”<\/strong><\/li>\n<li class=\"sub-item\">先把一个“好假设”规定成四件套：<strong>具体猜想 + 怎么验证的计划 + 提前定好的成功/失败标准 + 可能的替代解释<\/strong>（比如在医院 ICU 数据库里猜“肌酐和尿量反复不匹配能不能预警出院后恶化”，必须提前写清对照组和判断门槛）。<\/li>\n<li class=\"sub-item\">让多 Agent 像画思维导图一样，把一个假设反复修改、修复、融合，保留每一步的完整来龙去脉。<\/li>\n<li class=\"sub-item\"><strong>第一条腿（改模型权重）<\/strong>：让评审对这些假设两两盲评打分，然后把高分功劳精确分摊回真正立功的那几步操作记录，只拿这 <strong>2.12% 的关键输出动作<\/strong>去微调 27B 模型（64 张卡训一轮），工具报错和无关上下文不计入训练。<\/li>\n<li class=\"sub-item\"><strong>第二条腿（改外围工作流）<\/strong>：冻住模型权重，翻运行日志抓出重复瞎搜、过早放弃等毛病，直接微调 Agent 的协作规则（Harness Replay）。两边的改动都在验证集验收通过后，再放到新题里继续下一轮滚雪球。<\/li>\n<li><strong>DFM-Bench：给科研过程做 5 层体检<\/strong><\/li>\n<li class=\"sub-item\">不再只打一个模糊总分，而是把评估拆成 5 层：<strong>① 单条假设好不好 → ② 每一次修改有没有真进步（还是原地踏步）→ ③ 整条演化路径讲不讲证据纪律 → ④ 整场研究的预算分配和广度 → ⑤ 最终去重后的真实科学贡献<\/strong>。<\/li>\n<li class=\"sub-item\">最棒的原则：<strong>把“点子科学价值”和“实验跑没跑完”分开算<\/strong>，而且缺证据就标“未知”，绝不当成 0 分糊弄。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<h3>站得住脚的亮点<\/h3>\n<ul>\n<li>在 4 个生物医学数据集（MIMIC-IV、UK Biobank 等）上，经过两轮自进化，27B 模型写出来的假设方案变得非常扎实：可证伪性（<code>4.00 → 6.20<\/code>）、替代解释（<code>4.44 → 5.98<\/code>）、数据可执行性（<code>3.73 → 4.99<\/code>）全线大涨；27 位医生和生科博士盲评也认可它的<strong>单步修改更靠谱<\/strong>（41% 越改越好，只有 12% 越改越差，明显稳过 GPT-6 Luna 的 31% 越改越差）。<\/li>\n<\/ul>\n<h3>必须戳穿的 4 个大硬伤（看摘要完全看不到！）<\/h3>\n<ol>\n<li><strong>越进化越像“保守的格式编辑”，好点子反而变少了<\/strong>：<\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">两轮自进化后，虽然方案写得滴水不漏，但最核心的 <strong>重要性（<code>6.48 → 6.04<\/code>）和新颖性（<code>4.87 → 4.58<\/code>）反而双双下降<\/strong>！同时 AI 敢于推翻重开新方向的比例从 <code>21.7%<\/code> 暴跌到 <strong><code>5.0%<\/code><\/strong>（后期直接跌到 3%）。原因很简单：全程没跑真实验，只靠纸面打分表训自己，AI 很快学会了“怎么写最安全、最讨好打分表”，代价是不敢想大胆的新问题。<\/li>\n<\/ul>\n<ol>\n<li><strong>结论亲口承认：还没真的跑实验闭环<\/strong>：<\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">虽然正文说把选出来的方案编译成了可执行任务，但第 9 节结论老实承认，整篇训练和评估都停在<strong>实验执行之前<\/strong>，还没把代码或湿实验的真结果接回学习回路。<\/li>\n<\/ul>\n<ol>\n<li><strong>医生专家盲评其实是有赢有输<\/strong>：<\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">27B 模型在绝对质量 6 项里只在“重要性”和“不吹牛”两项赢了 GPT-6 Luna，在“相对已有研究的推进”打平，而在<strong>数据契合度、替代解释、结果信息量三项反而输给了 GPT-6 Luna<\/strong>（摘要只挑赢的两项报喜）。<\/li>\n<\/ul>\n<ol>\n<li><strong>摘要主打的 <code>6.3% vs 2.3%<\/code> 文献启发率存在严重不公平<\/strong>：<\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">翻到附录 F 才发现大猫腻：拿生成假设去匹配“模型截止日期之后的新论文”，<code>DiscoveryRSI-27B<\/code> 的截止日算在 <strong>2025 年 4 月（足足有 18 个月的未来论文可撞上！）<\/strong>，而 <code>Claude Opus 5<\/code> 算在 <strong>2026 年 5 月（只有 5 个月）<\/strong>、<code>DeepSeek<\/code> 甚至只有 <strong>1 个月<\/strong>！<\/li>\n<li class=\"sub-item\">更离谱的是，Claude 写的提案很长（中位 4.1 万字），但检索系统直接把提案<strong>截断只看前 6,000 字<\/strong>、裁判只看前 2,500 字，把 Claude 的正文全砍掉了！把没被砍死的提案单独拎出来比，Claude 命中率 <code>20.0%<\/code> 和 DiscoveryRSI 的 <code>20.8%<\/code> 几乎完全打平！<\/li>\n<li class=\"sub-item\">另外 <strong>DFM-Bench<\/strong> 目前的自动化“三专家评审”其实就是<strong>同一个模型换了三个提示词<\/strong>，独立人工校准还在 <code>pending<\/code>，且 1.5 万条轨迹收集与 64 卡训练总费用 <span class=\"badge badge-warn\">论文未披露<\/span>。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 2 招<\/strong>：<\/li>\n<\/ul>\n<ol>\n<li class=\"sub-item\"><strong>DFM-Bench 的 5 层过程视角<\/strong>：评价任何科研 Agent 时，别只看最终交出的单篇成品，要拆开看“每次修改有没有真进步”、“是不是只敢原地修修补补不敢换方向”，并把“科学价值”和“跑没跑通”分开看。<\/li>\n<li class=\"sub-item\"><strong>稀疏动作归因 + 权重/工作流双轨解耦<\/strong>：只对真正立功的那 2% 关键步骤算训练损失，并且把改模型权重和改外围工作流分开验收，思路非常干净。<\/li>\n<\/ol>\n<ul>\n<li><strong>最致命的硬伤<\/strong>：没接真实实验结果导致越训越保守（重要性和新颖性双降），以及 <code>6.3% vs 2.3%<\/code> 宣传数字背后的时间窗与截断硬伤。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>TRACK<\/code>（3.8/5）——它的自进化训练骨架和 5 层评估尺子非常顺应长期演进方向，目前只差把打分源从“纸面大模型”换成“真实代码/物理/湿实验结果”，非常值得盯紧它下一代版本。<\/li>\n<\/ul>"}, {"id": "2612.17181", "title": "3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications", "authors": "Junwei He, Hongbo Ma, Qinfeng Xiao, Jiakui Hu, Heyuan Li et al.", "published": "2026-12-10", "url": "https://arxiv.org/abs/2612.17181", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-14", "stage": "SKIP", "triage_note": "Not core Agent/RSI/Autoresearch/AI4Science/Long-Horizon", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "abstract": "Modern 3D generative models produce realistic meshes, radiance fields, and Gaussian splats, but these outputs lack explicit structure for editing, simulation, and manufacturing. 3D coding instead represents spatial and dynamic content as executable programs that host software turns into geometry, appearance, and behavior. The field is growing quickly yet remains scattered across communities, with no shared formulation or evaluation standard. This paper places 3D coding under a unified formulation and taxonomy covering sketches, parametric CAD, procedural geometry, shaders, articulated physics, interactive scenes, animation scripts, and world-state transitions. For generation, reconstruction, editing, and library learning, we relate code pretraining, supervised fine-tuning, execution-guided reinforcement learning, and differentiable or symbolic search to multi-turn coding agents and Code World Models. We catalog 50 datasets and 71 benchmarks, identify four factors that make reported scores hard to compare (execution filtering, extra target cues, shared procedural templates, and geometric normalization), and propose a counterfactual protocol that tests whether generated programs keep their design intent after edits. Finally, we analyze applications in engineering, BIM, robotics and autonomous driving, Web 3D and games, and visual media, and discuss open problems in frontier models, fast and deliberative inference, data scaling, evaluation, and links to native 3D generation, video world models, and embodied AI.", "body_html": ""}, {"id": "2612.13082", "title": "OpticsLab: Can LLM Agents Run Laboratory Experiments?", "authors": "Hongjin Qian, et al.", "published": "2026-12-09", "url": "https://runlab.live", "topic": "AI Benchmarking, Experimental Physics, Agent Evaluation", "source": "hf-daily", "added_at": "2026-12-14", "stage": "AUDITED", "triage_note": "HF热门｜AI4S+物理实验室交互基准，无LLM裁判、硬物理仿真验证", "note_path": "papers/2612.13082.md", "date_read": "2026-12-17", "contribution_tier": "system_data", "feedback_loop": "static_bench", "evidence_rigor": 5, "potential": 5, "overall_score": 5, "verdict": "STEAL_IDEA", "one_liner": "通过引入物理世界的噪声和不确定性，戳破了LLM在科学实验中的‘懂理论、不会动手’的假象。", "abstract": "Rapid advances in reasoning and agentic capabilities are pushing large language models (LLMs) across the frontiers of science, even prompting claims of AI-assisted solutions to Millennium Prize Problems such as Navier-Stokes and the Riemann Hypothesis. Yet in experimental science a sound argument is not enough: answers must be won at the bench from noisy, imperfect instruments under a finite budget, and reported with an error bar that covers the truth. Moving evaluation from reasoning to hands-on experimentation, we introduce OpticsLab, an interactive benchmark testing whether LLM agents can run laboratory experiments. OpticsLab simulates tabletop optics through a fast four-layer forward-physics engine that covers geometric routing, wave propagation, light--matter interaction, and detection, while injecting six classes of real-world imperfections: fabrication tolerances, mount offsets, actuator backlash, thermal drift, detector noise, and irreversible optical damage. Spanning 20 laboratory topics grounded in published experiments, monographs, and metrology standards, the benchmark procedurally instantiates tasks under hidden physical states that serve directly as verifiable ground truth, enabling deterministic grading without an LLM judge. Expert protocols reviewed by optics specialists solve 92-100% of each topic's instances. We further validate the simulator against real laboratory data: calibrated on one measurement, it accurately predicts a second, held-out measurement. Evaluating 18 closed- and open-weight LLMs shows that running laboratory experiments remains far from solved: even the best-performing model we evaluated, Claude Opus-5.5, passes only around half of the tasks under strict calibration and scores zero when assembling complex setups from scratch on our hardest topic, while smaller open-weight models barely succeed at all.", "tldr": "针对当前AI科学基准多为静态QA的问题，该论文提出了OpticsLab，一个包含20个光学实验的交互式物理仿真环境。不仅考验模型是否懂实验步骤，更严苛地要求模型应对现实物理中的噪声、漂移和损坏，并输出具备可靠误差棒的测量结果。实验发现，哪怕是顶级模型，在真实实验逻辑下也面临严重的‘知行合一’断层。", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2612.13082<\/code> | <strong>Link<\/strong>: <a href=\"https://runlab.live\" target=\"_blank\" rel=\"noopener\">https://runlab.live<\/a> | <strong>Published<\/strong>: 2026-12-09<\/li>\n<\/ul>\n<blockquote>\n<p><strong>写作铁律（费曼 / Karpathy 风格）<\/strong>：全文控制在 <strong>1,200~1,800 字（3 分钟轻松读完）<\/strong>。严禁堆砌论文自造名词、缩写和公式符号——任何机制必须<strong>先用大白话 + 1 个具体例子讲明白底层怎么运转<\/strong>，真有必要提论文原词再放括号里。<\/p>\n<\/blockquote>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<ul>\n<li><strong>痛点说人话<\/strong>：现在的AI科学基准（如HLE、GPQA）全是静态的答题，模型只要在预训练数据里背过答案就能高分，但根本不知道现实中仪器怎么漂移、实验数据怎么会有噪声。真实实验是“闭环”的：你需要动手测、发现数据偏了、根据噪声调整、再测一次。OpticsLab就是为了解决“模型懂原理但不会做实验”的<strong>知行断层（knowing–doing gap）<\/strong>。<\/li>\n<li><strong>真伪判断<\/strong>：这是底层真瓶颈。随着模型变强，只是背更多的书没用，模型必须具备物理常识和实验设计能力，也就是 Bitter Lesson 里提到的——在真实环境里试错、优化才是硬道理。<\/li>\n<\/ul>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<ul>\n<li><strong>拆开看真正改了哪 1~2 步<\/strong>：论文设计了一个高性能的物理模拟器。不是简单的游戏逻辑，而是真·光学物理模拟（几何光路+波动方程+非线性交互）。最绝的是，它故意加入了现实实验中的<strong>6种真实故障<\/strong>：零件做工不准、台子会热漂移、操作过猛会损坏样品。<\/li>\n<li><strong>举个具体例子<\/strong>：比如在测量激光参数时，不能只测一次。模型必须先手动对光，发现有漂移后，设计一个“A-B-B-A”的校准流程（把基准测量和目标测量交替进行），最后报告一个包含漂移噪声的、合理的误差棒，而不是给一个单纯的硬数字。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<ul>\n<li><strong>站得住脚的 2~3 个硬核发现<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>知行断层真实存在<\/strong>：哪怕顶级模型（Claude Opus 5.5）也只能通过大约一半的实验，而那些号称参数很大的开源模型基本全军覆没。<\/li>\n<li class=\"sub-item\"><strong>测得准才是真本事<\/strong>：很多模型虽然能走完流程（Mean Proc得分高），但结果根本不准，没有给出合理的误差棒。<\/li>\n<li><strong>必须戳穿的 2~3 个水分 / 硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">虽然说是物理仿真，但毕竟不是真实物理实验，总会有模拟器的“特定偏见”。<\/li>\n<li class=\"sub-item\">对实验能力的评估严重依赖于对误差棒的计算，模型可能仅仅是学会了套用某种计算误差的公式，而不是理解了物理本质。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 1~2 招<\/strong>：<\/li>\n<li class=\"sub-item\">在设计任何物理/工程相关的智能体任务时，<strong>强行加入非理想因素<\/strong>（噪声、资源预算、物理破坏风险），否则任务太简单，评测不出真水平。<\/li>\n<li class=\"sub-item\">必须要求智能体<strong>报告误差棒（Confidence/Uncertainty）<\/strong>，这不仅是科学规范，也是强迫智能体“反思”其结论可靠性的有效手段。<\/li>\n<li><strong>最致命的硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">任务依然属于模拟环境，无法完全替代真实物理实验室，且模型在模拟器中可能学到的是对模拟器的“刷分策略”。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code> —— 强烈建议后续所有涉及物理/实验的 Agent 测评都以此为模板：<strong>交互环境 + 真实噪声 + 误差棒惩罚<\/strong>。<\/li>\n<\/ul>"}, {"id": "2612.17346", "title": "Code as Pixels: Language Model Programs for Better Image Diffusion", "authors": "Hongyang Du, Yunfei Xie, Cheng Wan, Xiaoyan Cong, Shihang Gui et al.", "published": "2026-12-10", "url": "https://arxiv.org/abs/2612.17346", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-14", "stage": "SKIP", "triage_note": "Not core Agent/RSI/Autoresearch/AI4Science/Long-Horizon", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "abstract": "Traditional computer graphics separates building a scene's layout and geometry from rendering it into pixels. By contrast, diffusion and flow-matching models dominate image generation and editing, yet struggle with text, layout, and structure. Natural language prompts cannot specify exact glyphs, counts, or spatial coordinates. Prior work steers generation in latent space via inversion, velocity editing, or attention manipulation, yet entangled latent representations remain hard to control. We argue that precise control belongs instead in explicit pixel space, and introduce Code as Pixels, a training-free framework that guides image diffusion with language model programs. At an intermediate step, we decode the one-step clean latent estimate for a coding agent to inspect and edit pixels, then re-encode and denoise only the modified region. In single-round text-to-image generation, Code as Pixels sets open-source state of the art on six of seven benchmarks, surpassing Qwen-Image and Nano-Banana-Pro overall. Within three refinement rounds, it enables frozen text-to-image models to perform single-turn and drift-free multi-turn editing without fine-tuning, surpassing Nano-Banana-2 and GPT-Image-2. Scaling test-time compute further lifts frozen MiniMax-H3-Image past proprietary Nano-Banana-3. Code as Pixels thus pairs deterministic code for precise control with diffusion for realistic generation and editing.", "body_html": ""}, {"id": "2612.16918", "title": "MiDiVLA: Pretraining Vision-Language-Action Models with Multi-Scale Decoupled Latent Actions from Internet Videos", "authors": "Weiyu Zhao, Haozhe Xie, Shuo Yang, Sizhe Zhao, Huan Wang et al.", "published": "2026-12-10", "url": "https://arxiv.org/abs/2612.16918", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-14", "stage": "SKIP", "triage_note": "Not core Agent/RSI/Autoresearch/AI4Science/Long-Horizon", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "abstract": "Vision-language-action (VLA) models are promising for general-purpose robotic manipulation, but their reliance on large-scale teleoperated trajectories limits scalability. We propose MiDiVLA, a framework for learning latent actions from unlabeled Internet videos through multi-scale decoupled dynamics modeling. The framework is motivated by two empirical observations: (1) action information is distributed across multiple quantization scales rather than confined to any individual scale, and (2) scale-specific constraints can reshape this distribution, and the coarsest scale is the only placement with no upstream path for action leakage, which yields the clearest localization. MiDiVLA therefore applies a degeneration constraint to concentrate temporally critical dynamics at the coarsest scale, where compression suppresses appearance-specific information while preserving action-relevant transitions. A temporal composition branch further promotes reusable transition dynamics over frame-specific artifacts. The resulting latent actions provide pseudo-labels for VLA pretraining on Internet videos, followed by adaptation with limited robot data. We evaluate MiDiVLA on LARY, SimplerEnv, and four real-world Franka manipulation tasks. MiDiVLA achieves competitive average representation quality on LARY, with particular strength on robot-centric splits. With EgoDex pretraining, it improves average success from 52.1\\% to 64.6\\% in SimplerEnv and from 38.7\\% to 61.7\\% on the Franka tasks.", "body_html": ""}, {"id": "2612.13699", "title": "TWMI-Bench: Benchmarking Active Visual Agents across Multiple Images", "authors": "Xiaoyu Liu, Yongdong Luo, Yuhao Chen, YiFan Zhang, Minghua Wu et al.", "published": "2026-12-08", "url": "https://arxiv.org/abs/2612.13699", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-14", "stage": "SKIP", "triage_note": "纯多图视觉操作工具基准（Think-with-Multiple-Images），偏视觉垂直领域", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "abstract": "Multimodal large language models are evolving from passive visual perceivers into active visual agents that transform images with tools or code, a paradigm known as Think-with-Images (TWI). However, existing evaluations largely center on a single focal image, use small fixed tool inventories, and provide rigid process supervision, leaving coordinated visual operations across images largely untested. We introduce TWMI-Bench, a benchmark for Think-with-Multiple-Images (TWMI). It contains 1,349 human-verified tasks across eight capability categories, stratified by three difficulty levels and strong versus weak inter-image dependencies. We evaluate ten representative MLLMs under four protocols: Direct, Tool, Tool Search, and Code. The tool-based protocols expose 61 single- and multi-image visual tools. Beyond final-answer accuracy, our flexible process-level evaluation measures trajectory intent, step correctness, and tool-use efficiency while accommodating equivalent operations and valid execution orders. Results reveal a substantial capability gap: the strongest model reaches only 62.86% accuracy, while specialized TWI models remain below 29%. Tool access is not uniformly beneficial, improving GPT-5.4 Thinking by 11.16 percentage points but reducing Thyme by 4.92 points. Moreover, most models severely underuse multi-image tools relative to expert trajectories, and higher-quality trajectories consistently align with better final-answer accuracy. Together, these findings show that effective TWMI depends not on tool access alone, but on an agent's ability to select and coordinate appropriate visual operations across images. Code is available at https://github.com/lxysl/TWMI-Bench.", "body_html": ""}, {"id": "2612.13254", "title": "Spec2Repo: Benchmarking Coding Agents on Software Generation from Behavioral Specifications", "authors": "Bing Zhao, et al.", "published": "2026-12-09", "url": "https://spec2repo.github.io", "topic": "AI Benchmarking, Software Engineering, Code Generation", "source": "hf-daily", "added_at": "2026-12-14", "stage": "AUDITED", "triage_note": "HF热门｜从零生成整仓软件的Coding Agent基准，1.6万硬单测+深刻失效分析", "note_path": "papers/2612.13254.md", "date_read": "2026-12-17", "contribution_tier": "system_data", "feedback_loop": "static_bench", "evidence_rigor": 5, "potential": 4, "overall_score": 4, "verdict": "STEAL_IDEA", "one_liner": "抛弃基于参考代码的‘抄袭式’测评，回归到‘仅根据需求文档生成代码’的软件工程本质。", "abstract": "Coding agents are increasingly expected to build software from scratch, working from a natural language description of the program and making every design decision themselves. A benchmark in this setting should leave the design to the agent and use unit tests to check the correctness of the code. Existing benchmarks for code generation at the repository level include the module layout or the function signature and types in the input document, or check the correctness of a submission against a reference solution. We introduce Spec2Repo to evaluate the ability of language models to generate code for a software repository across 150 tasks in five programming languages from a behavioral specification and an empty workspace. The test suite contains a total of 16,597 test cases to verify the correctness of a submission through the declared public interface alone, checking requirements individually and across components. Grouping the test cases into the 1,962 capabilities in the dataset, we measure model performance on the benchmark using the functional completion rate (FCR), the fraction of capabilities that pass all test cases. A large-scale evaluation of six frontier language models on Spec2Repo tests each model under two agent scaffolds. The best-performing model is able to solve 73.2% of the capabilities in the dataset and resolves only 8.7% of the problems. Our results show that models miss only one or two behaviors of a capability at the hand-offs between components, where in most cases the code for the requirement exists in the submission but is wrong. Agents check the correctness of the generated code using unit tests written from the same reading of the specification as the implementation, so they stop once they pass the unit tests and not when the generated code is correct.", "tldr": "针对现有代码基准（如SWE-bench）过度依赖固定代码结构或参考实现的问题，Spec2Repo引入了‘黑盒需求驱动’的测试方法。要求模型仅凭自然语言说明和空文件夹从零构建项目，并仅通过公开接口进行黑盒验证。实验表明，当前顶级模型仅能解决约7%的完整需求，且常陷入‘过了自己写的测试，但没过正确逻辑’的自我欺骗困境。", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2612.13254<\/code> | <strong>Link<\/strong>: <a href=\"https://spec2repo.github.io\" target=\"_blank\" rel=\"noopener\">https://spec2repo.github.io<\/a> | <strong>Published<\/strong>: 2026-12-09<\/li>\n<\/ul>\n<blockquote>\n<p><strong>写作铁律（费曼 / Karpathy 风格）<\/strong>：全文控制在 <strong>1,200~1,800 字（3 分钟轻松读完）<\/strong>。严禁堆砌论文自造名词、缩写和公式符号——任何机制必须<strong>先用大白话 + 1 个具体例子讲明白底层怎么运转<\/strong>，真有必要提论文原词再放括号里。<\/p>\n<\/blockquote>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<ul>\n<li><strong>痛点说人话<\/strong>：现在的代码测评要么把代码骨架都写好，要么测评时拿模型写的代码去跟参考实现（reference implementation）比。这导致模型只需要“猜”参考实现怎么写就能得分，而不是真正理解用户需求并从零设计。这根本不是做软件，是做填空题。<\/li>\n<li><strong>真伪判断<\/strong>：这是底层真瓶颈。如果模型只能在已知骨架里填代码，它永远无法学会软件架构设计。Spec2Repo想验证模型能否在<strong>不提前预设设计决策<\/strong>的前提下，仅凭文档需求做出可用的软件。<\/li>\n<\/ul>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<ul>\n<li><strong>拆开看真正改了哪 1~2 步<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>黑盒测评<\/strong>：完全抛弃对比参考实现，仅允许测试套件调用软件的<strong>公开接口（Public API）<\/strong>。这意味着模型爱怎么设计内部类、怎么划分子模块随便，只要功能是对的就行。<\/li>\n<li class=\"sub-item\"><strong>按功能度量（FCR）<\/strong>：不以“通过了百分之多少的测试用例”论英雄，因为简单的用例占大头，容易刷分。改以<strong>“能力集（Capability）完成度”<\/strong>为核心指标，必须通过某个功能点下的<em>所有<\/em>用例，该能力才算完成。<\/li>\n<li><strong>举个具体例子<\/strong>：比如要求做一个“事务管理模块”。模型可能写出了提交逻辑，但在失败回滚处理上出了错。Spec2Repo不会因为提交功能对就给分，必须确保回滚逻辑也完全通过测试，才判定该“事务处理”能力完成。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<ul>\n<li><strong>站得住脚的 2~3 个硬核发现<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>模型在“自我欺骗”<\/strong>：模型通常会写测试用例来验证自己的代码。由于测试用例和代码都是模型基于同一份“错误理解”的文档写的，模型常常能通过自己的测试用例，但实际需求并未被满足。这揭示了LLM写测试来自我验证的局限性。<\/li>\n<li class=\"sub-item\"><strong>解决能力断层<\/strong>：即使最好的模型，虽然能完成73%的“功能能力（Capability）”，但能把整个Repository做对的只有不到9%。说明模型擅长解决局部问题，但无法做好跨模块的完整架构。<\/li>\n<li><strong>必须戳穿的 2~3 个水分 / 硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">此Benchmark对测试用例编写的质量要求极高，论文自称通过五级流程保证测试不依赖内部实现，但这很难做到百分百完美，测试用例本身可能就带入偏见。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 1~2 招<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>Capability-based Grading<\/strong>：测评软件Agent时，别只看用例通过率，一定要看<strong>按功能点聚合后的通过率<\/strong>，这样才能排除大量简单测试用例对结果的污染。<\/li>\n<li class=\"sub-item\"><strong>Interface-only Black-box Testing<\/strong>：强制黑盒测评，禁止Agent看到测试用例代码，真正模拟真实世界用户使用环境。<\/li>\n<li><strong>最致命的硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">此Benchmark对于模型生成代码后的“运行和调试”能力要求极高，如果模型缺乏良好的Docker环境支撑，得分会极低，这可能放大了环境配置对Agent的影响，而非Agent本身的逻辑能力。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code> —— 这是当前最硬核的从零代码生成测评，对于想提升Agent架构能力的研究者，这套方法论是必修课。<\/li>\n<\/ul>"}, {"id": "2612.15230", "title": "Rethinking Search Agents Beyond Weights: Harness Evolution via Recursive Self-Improvement", "authors": "Xikai Liu, Chunyang Li, Yingxin Li, Kaiyu Jiang, Bin Wen, Tingting Gao", "published": "2026-12-09", "url": "https://arxiv.org/abs/2612.15230", "topic": "rsi", "source": "hf-daily", "added_at": "2026-12-14", "stage": "AUDITED", "triage_note": "", "note_path": "papers/2612.15230.md", "date_read": "2026-12-15", "contribution_tier": "mechanism", "feedback_loop": "surrogate", "evidence_rigor": 3, "potential": 4.5, "overall_score": 4, "verdict": "STEAL_IDEA", "one_liner": "不改一行模型权重，光靠自动进化外围搜索脚手架就让 27B 小模型打赢 552B 大模型并省一半钱；但隐瞒了外层改代码用的是什么大模型、缺消融且没对比同类自进化方法。", "abstract": "A search agent's open-web capabilities depend not only on model weights but also on its harness, motivating test-time Harness Recursive Self-Improvement (Harness RSI). However, applying existing methods to open-web search presents challenges in verification, attribution, and editing: silent retrieval failures and noisy judge scores undermine verification, coupled layers without a causal ordering complicate failure attribution, and long, noisy execution trajectories make edit effects difficult to predict. We introduce SearchEvo, comprising two components: (1) a seven-layer decomposition that separates three Locked Evaluation Layers (sandbox, zero-cache gateway, and judge) from four causally ordered Evolvable Execution Layers (retrieval tools, evidence memory, loop control, and research planning); and (2) an evolution loop restricted to practice tasks that performs bottom-up diagnosis from judge-independent execution signals, applies ledger-guided single-layer edits, and filters candidates via a three-state acceptance gate. We evaluate SearchEvo on DRACO, ResearchRubrics, BrowseComp, and WideSearch using frozen DeepSeek-V4.1-Flash-1017, Qwen3.8-27B, and Qwen3.5-9B backbones. SearchEvo outperforms six external harnesses across model scales, improving DRACO scores by up to 10.1 points over the strongest external baseline, reducing tool calls by a factor of up to 6.9, and lowering end-to-end cost by up to 57%. Under uncapped evolution, DeepSeek-V4.1-Flash-1017 reaches 82.4 on ResearchRubrics and 88.3% accuracy on the full BrowseComp benchmark. These gains also generalize to unseen tasks. Harnesses evolved solely on the DRACO practice set transfer unchanged to ResearchRubrics, yielding zero-shot gains of up to 15.9 points.", "tldr": "做联网深度搜索 Agent，大家总想着去重训模型权重。这篇论文反其道而行：把模型权重彻底锁死，只让系统自动迭代外围脚手架（怎么搜网页、怎么记笔记、怎么控制循环、怎么规划），结果让 27B 小模型在写研究报告上反超了 552B 大模型，还把工具调用砍掉好几倍、省了一半多的钱。它最实用的设计是把评测底座锁死防作弊、遇到网络故障标为“无效重跑”不误杀好改动，以及改提示词改不动时自动转去改循环控制代码。但大坑很明显：全篇藏着没说负责改脚手架的“外层大脑”到底是什么强模型、花了多少钱，也没跟其他同类自动改脚手架的方法比，代码也没开源。", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2612.15230<\/code> | <strong>Link<\/strong>: <a href=\"https://arxiv.org/abs/2612.15230\" target=\"_blank\" rel=\"noopener\">https://arxiv.org/abs/2612.15230<\/a> | <strong>Affiliation<\/strong>: KlingAI Research | <strong>Published<\/strong>: 2026-12-09<\/li>\n<\/ul>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<p>以前让 AI 自动改自己外围框架（Harness），大多只在“写代码、做数学题”这种有确定对错的环境里管用。一旦放到<strong>开放互联网深度搜索<\/strong>里，自动进化很容易彻底失灵，原因很现实：<\/p>\n<ol>\n<li><strong>静默翻车<\/strong>：网页抓失败了，大模型不会报错，而是直接靠脑子里的旧记忆硬编答案，把测试分数悄悄污染了；<\/li>\n<li><strong>瞎改一气<\/strong>：一次搜索要经过“抓网页 → 抽重点 → 记笔记 → 控节奏 → 写报告”，底层抓网页出问题，表象全是“报告写得差”，如果不管顺序乱改提示词，越改越烂；<\/li>\n<li><strong>直觉常常是错的<\/strong>：很多看着很合理的点子（比如强行规定报告写够字数、一口气并行乱搜），放到长对话里反而把上下文撑爆、把效果拉垮。<\/li>\n<\/ol>\n<p>这是个<strong>极接地气的工程真问题<\/strong>：很多时候 Agent 表现差不是“脑子笨”，而是外围管道把证据丢了或塞满了垃圾。<\/p>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<p>剥掉论文的“7 层架构”包装，它其实就干了四件非常聪明的工程设计：<\/p>\n<ol>\n<li><strong>先把裁判和考场彻底锁死<\/strong>：禁止 AI 绕过网关直接连公网、禁止缓存历史搜索结果防作弊、超时或输出为空一律严格计 <code>0<\/code> 分——外层优化器绝对不准碰这三样。<\/li>\n<li><strong>顺着信息流从下往上排查，每次只改一层<\/strong>：先查最底层“抓网页工具”有没有重复乱抓或抓不到内容，修好了再查“笔记记忆”有没有把证据搞丢，再往上才改“循环控制代码”和“规划提示词”。<\/li>\n<li><strong>把“环境抽风”和“改砸了”分开<\/strong>：每次改动验收不再是简单的“接受/拒绝”，而是多加一个 <strong>“无效（Invalidate）”<\/strong>——如果是网断了、API 限流了，不算改动失败，直接重测，避免把好点子误杀。<\/li>\n<li><strong>提示词改不动了，自动升级去改控制流代码<\/strong>：如果连续改了几次提示词都没涨分，系统强制切换去改循环控制代码（比如改成“先写一版草稿，再专门针对缺口补搜一轮，如果改完更差就自动回滚”）。<\/li>\n<\/ol>\n<ul>\n<li><strong>举个论文里的真实演化例子（9B 小模型）<\/strong>：一开始网页太长被粗暴截断，系统先修工具层加了按需抽取；接着发现后面忘了前面的证据，于是在记忆层加了“事实账本”；中间试过硬加“2.5 万字下限”结果掉分被立刻回滚；最后改提示词见顶，自动升级改循环控制代码，加上“草稿+定向核查”后分数再跳一截。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<h3>站得住脚的 3 个亮眼结果<\/h3>\n<ol>\n<li><strong>小模型靠好脚手架反超大模型<\/strong>：只在 25% 的练习题上进化 4 步，去盲测剩下 75% 的考题和完全没见过的基准——进化后的 <strong><code>Qwen3.8-27B<\/code><\/strong> 在深度研究报告（DRACO / ResearchRubrics）上全面打赢了 6 个跑在 <strong>552B 大模型<\/strong>上的外部静态框架，同时工具调用少了 <strong>2.4~6.9 倍<\/strong>，重复抓同一个网址减少 <strong>84%~88%<\/strong>，端到端 API 成本最多省了 <strong>57%<\/strong>。<\/li>\n<li><strong>零样本迁移不掉链子<\/strong>：只在 DRACO 的 25 道题上演化完，原封不动搬去测没见过的 ResearchRubrics，三档模型（9B / 27B / 552B）竟然全线单调涨分（<code>+11.7<\/code> 到 <code>+15.9<\/code> 分）。<\/li>\n<\/ol>\n<h3>必须戳穿的 4 个大水分<\/h3>\n<ol>\n<li><strong>外层改代码的“大脑”完全黑箱 <span class=\"badge badge-warn\">论文未披露<\/span><\/strong>：论文只说外层有个负责诊断和改脚手架的优化器（<code>Evolver<\/code>），<strong>但全篇藏着没说它到底用的什么模型<\/strong>（是不是拿最顶级的 Claude/GPT 在帮 9B/27B 写胶水代码？），也没披露演化阶段一共烧了多少钱、试错了多少轮，更没说网页抽取调用的辅助模型是什么。如果是顶级闭源模型在帮小模型写工程代码，那本质是“强模型外挂蒸馏”，而不是“自己进化自己”。<\/li>\n<li><strong>挑的基线太好欺负<\/strong>：主表对比的 6 个外部框架里，4 个（Codex、Claude Code、Pi、DSH）其实是通用写代码终端工具，本来就不是专门做深度网页研究的，且一个都没在练习集上做过适应；论文里提了一堆同类自动改脚手架的方法，<strong>主实验里一个都没拉出来正面比<\/strong>。<\/li>\n<li><strong>核心设计几乎零消融<\/strong>：作者吹的“自底向上顺序、单层修改、三态门、升级改代码”，全篇没有一张消融表证明拆掉哪一个会掉多少分。<\/li>\n<li><strong>缺统计严谨度且没开源 <span class=\"badge badge-warn\">论文未披露<\/span><\/strong>：所有指标都没报多次运行方差，没有开源代码和修改前后的 Diff，而且受控主表里把 552B 被测模型自己同时当成了裁判。<\/li>\n<\/ol>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 2 招<\/strong>：<\/li>\n<\/ul>\n<ol>\n<li class=\"sub-item\"><strong>给任何开放世界 Agent 加上“工具抽风单列无效（Invalidate）+ 超时严格计 0 分”<\/strong>，立刻能排掉一大半假提升和静默误杀。<\/li>\n<li class=\"sub-item\"><strong>按证据流从底向上修（先查工具抓得准不准、再查记忆丢没丢、最后才调提示词）<\/strong>，并且别死磕提示词——提示词撞墙时果断把逻辑沉降成带回滚的控制流代码。<\/li>\n<\/ol>\n<ul>\n<li><strong>最致命的硬伤<\/strong>：藏起了外层优化器的模型身份与演化成本、没比同行自进化基线、零消融、未开源。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code>（4.0/5）——用搜索自动优化外围管道的方向很对（随着外层大模型变强，这套框架会更好用），但别轻信它单挑静态 Coding CLI 的涨幅，直接把它的工程排错和三态门控思想抄走就行。<\/li>\n<\/ul>"}, {"id": "2612.14240", "title": "SAMTok-v2: A Flexible-Prompt Object Tokenizer with Dense Grounded Data at Scale", "authors": "Haobo Yuan, Yueyi Sun, Yujing Wang, Ceyuan Yang, Haodong Duan et al.", "published": "2026-12-09", "url": "https://arxiv.org/abs/2612.14240", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-14", "stage": "SKIP", "triage_note": "Not core Agent/RSI/Autoresearch/AI4Science/Long-Horizon", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "abstract": "Pixel-level abilities let a multimodal large language model (MLLM) perceive and refer to image regions. SAMTok shows that two discrete tokens can represent an object, enabling an unchanged MLLM to learn region understanding and mask generation through next-token prediction. However, its tokenizer requires mask inputs, its training data provide limited dense grounded descriptions, and balancing region understanding with mask generation remains challenging. We present SAMTok-v2 with four significant improvements: (1) A flexible-prompt object tokenizer maps point, box, and mask prompts to a shared two-token representation. (2) DenseWorld-v2 annotates 11.2M SA-1B images with object masks and dense captions linked through phrase-to-object associations. We use these interleaved text and object tokens for mid-training with general VQA replay. (3) Post-training constructs experts for segmentation, region captioning, dense grounded captioning, and VQA. Cold-start SFT on expert-generated responses and multi-teacher on-policy distillation (MOPD) integrate their capabilities, with balanced loss contributions across expert routes. (4) Re-Refer repairs referring expressions for segmentation evaluation, giving the Re-RES benchmark, while a DGC benchmark separately measures caption content and phrase-to-mask grounding. SAMTok-v2 4B achieves 79.5 gIoU on GRES, 65.5 grounded recall on DGC, and 68.6 on REGC. Its average across six VQA benchmarks is 79.1, 0.5 points below its backbone. We also provide various model sizes from 0.8B to 27B.", "body_html": ""}, {"id": "2612.16318", "title": "LingSante-3.1-flash: Pushing the Frontier of Medical Intelligence", "authors": "LingSante Team", "published": "2026-12-10", "url": "https://arxiv.org/abs/2612.16318", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-15", "stage": "SKIP", "triage_note": "Not core Agent/RSI/Autoresearch/AI4Science/Long-Horizon", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "We introduce LingSante-3.1-flash, an open-weight mixture-of-experts model with 560B total parameters and 25B activated parameters per token, designed to strengthen medical reasoning and professional judgment while retaining general capabilities. We target healthcare workflows in which models must interpret evolving evidence, decide what to query, and act in the environment to deliver results. To support this setting, we use a multi-stage pipeline that progressively moves from knowledge acquisition to clinical decision execution: (1) pretraining on mixed medical and general corpora for a broad knowledge foundation, including a curated 2.4T-token medical corpus, (2) midtraining connects clinical evidence, diagnostic reasoning, and agent interaction through diagnostic paths, case reports, and tool-use trajectories, and (3) post-training turns medical reasoning, behavior alignment, and long-horizon interaction into verifiable tasks. LingSante-3.1-flash thus learns evidence-grounded judgment and state-dependent action rather than isolated capabilities. We then integrate capabilities from specialized reinforcement learning into a single model using multi-teacher on-policy distillation (MOPD), addressing both imbalances across tasks and conflicts in teacher supervision, and introduce exploratory MOPD (E-MOPD) to preserve valid student solutions that differ from teacher-preferred formulations. Across extensive evaluations, LingSante-3.1-flash shows strong performance on complex reasoning and agentic tasks in both medical and general domains. Model weights are available at https://huggingface.co/inclusionAI/LingSante-3.1-flash.", "body_html": ""}, {"id": "2612.18985", "title": "Action-Conditioned Video World Model as a Generalist Robotic Data Platform", "authors": "Weiyang Jin, Haoyu Wu, Songchun Zhang, Jun-hao Zhuang, Yaowei Li et al.", "published": "2026-12-11", "url": "https://arxiv.org/abs/2612.18985", "topic": "long-horizon", "source": "hf-daily", "added_at": "2026-12-15", "stage": "SKIP", "triage_note": "纯机器人视频生成世界模型/视觉渲染数据平台，偏具身视觉垂直领域", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "A realistic robot video does not tell a learner which actions were commanded or whether task success was verified. We build Echo-RoboWorld, a robotic data platform that adapts an action-conditioned video world model to head-camera views and projects synchronized end-effector targets into each view to guide both arms. Each audited H-pack pairs the complete generated clip with its original commanded actions and source provenance, without assigning a task success label. On shared WorldArena scenes, Echo-RoboWorld achieves higher aesthetic quality (AQ) and lower FID and FVD than open baselines conditioned on text and an initial frame. In ERWBench's motion-focused evaluation, it outperforms DreamDojo with an Overall score of 75.32 versus 58.79. To probe action following, we hold or reverse the commanded trajectory and generate counterfactual futures from the same initial frame. During continued world-action pretraining at a fixed update count, expanding Mixture-H from 10k to 982k distinct windows monotonically reduces held-out action loss from 0.02561 to 0.00781. In a RoboTwin fine-tuning pilot, replacing 20% of simulator head views raises clean Elo by +52 over simulator-only training, whereas larger quotas hurt clean performance despite gains under randomization. Together, these results point to a single world model as a data platform for both pretraining and task fine-tuning.", "body_html": ""}, {"id": "2612.18226", "title": "CoWISE: Jointly Training LLM Agents and World Models to Express and Use World Information", "authors": "Qing Zong, et al.", "published": "2026-12-11", "url": "https://github.com/HKUST-KnowComp/CoWISE", "topic": "Agentic AI, World Models, Reinforcement Learning", "source": "hf-daily", "added_at": "2026-12-15", "stage": "AUDITED", "triage_note": "HF热门｜LLM Agent与世界模型联合训练，用任务成败塑形世界模型表达", "note_path": "papers/2612.18226.md", "date_read": "2026-12-17", "contribution_tier": "paradigm", "feedback_loop": "llm_judge", "evidence_rigor": 4, "potential": 5, "overall_score": 5, "verdict": "STEAL_IDEA", "one_liner": "不要让世界模型只去预测‘下一步长什么样’，要让它预测‘对完成任务最重要那部分’。", "tldr": "大多数AI Agent的世界模型都在浪费算力预测环境的无关细节，反而埋没了关键信息。CoWISE提出将Agent与世界模型在同一个基座模型中联合训练，冷启动时预设多样化预测形式（文本、代码、摘要），然后通过Agent完成任务的结果去反馈，让任务结果自动筛选出世界模型‘应该预测什么’以及‘以什么形式预测’，使Agent更关注关键信息，更具鲁棒性。", "abstract": "World models help large language model agents anticipate action outcomes, but are mostly trained to reproduce the real next observation. When guiding agent decisions, however, such exact predictions waste world-model capacity on irrelevant details that can also bury what the agent needs. We propose CoWISE, which learns the content and form of world-model predictions from the agent's task outcome. A cold start teaches the world model diverse text and code forms. During joint training, the agent keeps or revises each action based on world-model predictions, so the task outcome selects those that help the agent succeed. Unlike prior joint training, where the world model still reproduces the environment and gains only more training data from the improving agent, CoWISE lets it adapt what it expresses as the agent's abilities change. Since both roles share one backbone, the agent in turn internalizes the world model's abilities: beyond anticipating action outcomes, it also learns to locate important world information in real observations. With only 7B and 9B backbones, CoWISE outperforms all baselines and many frontier API-called models on four benchmarks. Analyses confirm both effects: the agent performs well alone and under noisy observations, and the world model's preferred forms vary across tasks but remain consistent across backbones, showing that task outcome indeed shapes them.", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2612.18226<\/code> | <strong>Link<\/strong>: <a href=\"https://github.com/HKUST-KnowComp/CoWISE\" target=\"_blank\" rel=\"noopener\">https://github.com/HKUST-KnowComp/CoWISE<\/a> | <strong>Published<\/strong>: 2026-12-11<\/li>\n<\/ul>\n<blockquote>\n<p><strong>写作铁律（费曼 / Karpathy 风格）<\/strong>：全文控制在 <strong>1,200~1,800 字（3 分钟轻松读完）<\/strong>。严禁堆砌论文自造名词、缩写和公式符号——任何机制必须<strong>先用大白话 + 1 个具体例子讲明白底层怎么运转<\/strong>，真有必要提论文原词再放括号里。<\/p>\n<\/blockquote>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<ul>\n<li><strong>痛点说人话<\/strong>：现在的AI Agent喜欢用“世界模型”来预判下一步，但通常只是傻傻地预测“下一步环境长什么样”。预测真实环境非常昂贵，而且环境里充满了无关细节（比如背景里的花花草草），这些噪声反而掩盖了真正影响任务成败的关键信息。<\/li>\n<li><strong>真伪判断<\/strong>：这是底层真瓶颈。如果预测无法区分“关键信息”和“背景噪声”，那世界模型预测得再准，对Agent来说也是负担。<\/li>\n<\/ul>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<ul>\n<li><strong>拆开看真正改了哪 1~2 步<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>多样化的冷启动<\/strong>：先给世界模型准备一大堆预测形式（比如预测下一步的完整画面、或者只预测下一步的变化量、或者直接写个代码来算出下一步）。<\/li>\n<li class=\"sub-item\"><strong>结果驱动的反馈筛选<\/strong>：联合训练Agent和世界模型。Agent根据世界模型的预测来决定下一步行动。如果最后任务成功了，就说明该世界模型的预测形式/内容有效，增加其权重；反之则减小。<\/li>\n<li><strong>举个具体例子<\/strong>：想象在玩文字游戏，世界模型不需要预测每一块瓷砖的颜色，它只要预测“钥匙在柜子里”这个逻辑事实即可。CoWISE就是让Agent在任务失败的惩罚下，倒逼世界模型自动学会放弃预测瓷砖颜色，转而只预测钥匙的位置。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<ul>\n<li><strong>站得住脚的 2~3 个硬核发现<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>小模型吊打大模型<\/strong>：使用仅7B/9B的基座模型，在多个基准测试上超越了许多需要API调用的大型模型。<\/li>\n<li class=\"sub-item\"><strong>鲁棒性强<\/strong>：在观察中主动加入噪声（无关的干扰信息），CoWISE的Agent性能几乎不降，证明它确实学会了忽略无效信息，只抓重点。<\/li>\n<li><strong>必须戳穿的 2~3 个水分 / 硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">虽然提升很大，但训练过程（联合训练Agent+WM）可能比较复杂，容易不稳定。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 1~2 招<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>Task-Outcome-Driven WM Training<\/strong>：绝对不要只让世界模型去拟合真实环境，要始终用任务的最终成功率去倒逼世界模型筛选预测内容。<\/li>\n<li class=\"sub-item\"><strong>Shared Backbone Training<\/strong>：让Agent和世界模型共用参数，这能让Agent“内化”世界模型识别关键信息的能力。<\/li>\n<li><strong>最致命的硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">训练开销相比简单的ReAct策略要大得多，训练时的不稳定性需要精细调优。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code> —— 该思路非常符合 Bitter Lesson：只要给足训练空间（diverse forms）和合适的奖励机制（task outcome），模型总能自己找到最高效的信息处理方式。<\/li>\n<\/ul>"}, {"id": "2612.18943", "title": "Qwen-Image-2.1: A General, Fast, and Strong Open Image Generation Foundation Model", "authors": "Shengming Yin, Zhening Liu, Ningyuan Tang, Zekai Zhang, Yanran Zhang et al.", "published": "2026-12-11", "url": "https://arxiv.org/abs/2612.18943", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-15", "stage": "SKIP", "triage_note": "Not core Agent/RSI/Autoresearch/AI4Science/Long-Horizon", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "Existing open image generation models excel in specific verticals such as text rendering, portraits, and aesthetics. Although proprietary models demonstrate preliminary general-purpose generation capability, their pipelines are opaque, often agentic, and computationally heavy. This leaves the open-source community in need of a general, fast, and strong foundation model. To this end, we present Qwen-Image-2.1, a foundation model that unifies text-to-image generation, single- and multi-image editing, and transparent image generation in a single framework. To support general image generation, we use latent-aligned RGB and RGBA VAEs, allowing a model trained in the RGB latent space to adopt the RGBA decoder without retraining. Building on this alignment, we propose Decoupled RGB--RGBA Post-Training: raster-centric reinforcement learning and transparency-aware continual training proceed separately, and on-policy distillation unifies their capabilities, preserving RGB quality gains without RGBA-specific rewards. For fast inference, we design a hybrid-granularity causal attention: textual tokens follow a token-level causal mask to preserve semantic coherence, while image tokens use a chunk-level causal mask, which allows the input images and editing instructions to be pre-computed once as a static KV cache and reused across all denoising steps, thereby reducing inference latency. For 1024x1024 generation with eight same-resolution reference images, this yields a 6.70x end-to-end speedup over the full-attention baseline. The resulting model delivers strong performance, ranking first among open-source models on both text-to-image and single-image editing in LMArena.", "body_html": ""}, {"id": "2612.18769", "title": "RSI-Compass: An Extensible Framework for Evaluating Autonomous Research, Self-Improvement, and Recursive Self-Improvement", "authors": "Hypervolve Team (Lucian Gu, Hugo Liu, Phoenix Yang, Qianjun Pan, Harold Liu et al.)", "published": "2026-12-11", "url": "https://arxiv.org/abs/2612.18769", "topic": "rsi", "source": "hf-daily", "added_at": "2026-12-15", "stage": "AUDITED", "triage_note": "", "note_path": "papers/2612.18769.md", "date_read": "2026-12-15", "contribution_tier": "system_data", "feedback_loop": "hard_oracle", "evidence_rigor": 4, "potential": 4.5, "overall_score": 4.5, "verdict": "STEAL_IDEA", "one_liner": "开源了一套 2~8 小时真实科研隔离考场，揭穿了“让 AI 改代码容易在新题上翻车，反而是总结纯文本经验最稳”的规律；但标题主打的“越学越快”目前一行数据都没跑出来。", "tldr": "现在大家都在喊 AI 递归自我改进（自己改自己、越变越强），但怎么评测完全是一笔糊涂账。这篇论文开源了一套很硬核的科研考场，让 AI 在隔离容器里真刀真枪干 2~8 小时活（微调大模型、预测蛋白质、搭生信分析），并用“简单题+进阶题”成对考察防背题。它最值钱的实证发现很反直觉：让 AI 直接改写自己的执行代码，在原题涨分很猛，但换到规模更大的新题上反而倒退；反而是只把失败教训总结成纯文本避坑手册最稳、最省钱。唯一大遗憾是论文主打的“越进化越快”目前还只有纸面设计，一行实验数据都没交出来。", "abstract": "Whether an artificial intelligence (AI) system can learn from its own research experience to become a stronger researcher, and ultimately accelerate its own improvement, is one of the defining open problems of the field. As frontier agents begin executing long-horizon machine learning and scientific workflows, turning self-improvement (SI) and recursive self-improvement (RSI) from speculation into empirical science has become a central challenge. Yet existing evaluations leave a major blind spot: autonomous research benchmarks freeze the agent and grade only a single task outcome, whereas agent self-evolution benchmarks rely on short, simplified tasks that neither reflect real research complexity nor test whether gains transfer or compound. We introduce RSI-Compass, an open, extensible evaluation framework and benchmark suite for measuring autonomous research, self-improvement, and recursive self-improvement under leakage-free controls. Evaluating six frontier research systems and three distinct self-evolution paradigms uncovers three main findings: (i) no single frontier system dominates across AI systems and scientific discovery; (ii) outer-loop self-improvement reliably boosts long-horizon research, enabling a mid-tier agent to rival or surpass stronger static frontier systems; yet (iii) naive evolution is brittle, as aggressive updates trigger negative transfer when target models scale up and harness gains attenuate across environments. Built to be plug-and-play and algorithm-agnostic, RSI-Compass provides open tasks, verifiable containers, and a live leaderboard for researchers building and benchmarking the next generation of self-improving agents. Code: https://github.com/hypervolve-ai/rsi-compass", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2612.18769<\/code> | <strong>Link<\/strong>: <a href=\"https://arxiv.org/abs/2612.18769\" target=\"_blank\" rel=\"noopener\">https://arxiv.org/abs/2612.18769<\/a> | <strong>Code<\/strong>: <a href=\"https://github.com/hypervolve-ai/rsi-compass\" target=\"_blank\" rel=\"noopener\">https://github.com/hypervolve-ai/rsi-compass<\/a> | <strong>Published<\/strong>: 2026-12-11<\/li>\n<\/ul>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<p>现在很多论文声称自己的 AI 会“自我进化”，但评测里普遍藏着 <strong>3 个逻辑漏洞<\/strong>：<\/p>\n<ol>\n<li><strong>把“好作业”当成“好学生”<\/strong>：AI 帮你训出一个高分数学模型，只说明它交了一份好作业，不说明这个科研 AI 自己变强了——换道新题它可能从零开始继续踩同样的坑。<\/li>\n<li><strong>原地背题刷分<\/strong>：如果只在同一道题上反复改自己再复测，根本分不清 AI 是学会了通用科研方法，还是给这道题写了死补丁。<\/li>\n<li><strong>把“多花算力”吹成“越学越快”<\/strong>：第二轮分数比第一轮高，可能只是多跑了一轮的正常收益，不拿一个“没进化过的对照组”花同样算力对比，就无法证明它真的在“递归加速”。<\/li>\n<\/ol>\n<p>这是一个<strong>100% 的底层真问题<\/strong>。没有靠谱的考场和防作弊尺子，递归自改进（RSI）领域就会一直停在各吹各的阶段。<\/p>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<p>剥掉论文里一堆学术名词，它其实做了三件非常朴素、扎实的事：<\/p>\n<ul>\n<li><strong>搭了一套 10 道真实长程科研题的隔离考场<\/strong><\/li>\n<li class=\"sub-item\">每道题都装在独立的 Docker 容器里，跑 <strong>2~8 小时<\/strong>，横跨 5 个领域：数学大模型微调、多模态模型训练、蛋白质稳定性/结合力预测、网页检索系统、生信组学分析。<\/li>\n<li class=\"sub-item\"><strong>严格防作弊<\/strong>：AI 干完活后，成果交给另一个完全只读的独立容器打分（8/10 的题目测试集完全物理隐藏），彻底堵死 AI 偷看答案刷分。<\/li>\n<li><strong>每个领域配“基础题 + 进阶题”一对姐妹题<\/strong><\/li>\n<li class=\"sub-item\">先让 AI 在“基础题”上摸索并自我进化，然后立刻把 AI 的状态冻住、把待解决的任务重置，丢到数据更大、更难的“进阶题”里裸考。<\/li>\n<li class=\"sub-item\">这样一眼就能分辨：<strong>它到底学到了可迁移的科研套路，还是只记住了老题的投机补丁？<\/strong><\/li>\n<li><strong>用对照实验检验“到底有没有越进化越快”<\/strong><\/li>\n<li class=\"sub-item\">起点完全一样的两个 AI：A 组先在第一轮自我进化一次，B 组保持原样；第二轮两者花同样算力继续进化。只有 A 组第二轮的进步幅度明显甩开 B 组，才算真正的二阶加速（论文里叫双分支差分）。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<h3>站得住脚的 3 个硬核发现<\/h3>\n<ol>\n<li><strong>没有一个顶尖大模型能通吃科研<\/strong>：测了 6 个前沿模型（单次静态跑），<code>Gemini 4 Neon<\/code> 最擅长训模型（拿下 6/10 第一），<code>DeepSeek<\/code> 包揽两项生信工具流第一，<code>GPT-6.2 Sol<\/code> 极其稳健（7/10 拿第二）。<\/li>\n<li><strong>自进化最大的红利其实是“大幅减少翻车”<\/strong>：把中等水平的 <code>GLM 5.3 Flash<\/code> 拿来做外圈自进化，在多个任务上竟然反超了所有静态顶尖大模型——拆开看发现，它把 8 次重复运行的分数波动（标准差）直接压低了 <strong>10~20 倍<\/strong>（不再动不动写崩代码或跑飞）。<\/li>\n<li><strong>最反直觉的教训——硬改代码不如记笔记！<\/strong><\/li>\n<\/ol>\n<ul>\n<li class=\"sub-item\">当任务从 2 万条数据的小题扩容到 4 万条带视觉定位的大题时，两种直接改写执行代码的方法（<code>HyperAgents<\/code> 和 <code>Hill Climb<\/code>）双双<strong>过拟合翻车倒退<\/strong>（分别掉 <code>2.82<\/code> 和 <code>5.59<\/code> 分）；<\/li>\n<li class=\"sub-item\">反而是纯 CPU 跑 1 小时、只把历史失败教训总结成一份<strong>纯文本避坑手册<\/strong>的方法（<code>Skills Evolve<\/code>），在 5 组迁移题里<strong>全部正提升<\/strong>（在扩容大题上逆势涨 <code>+3.60<\/code>，直接追平 <code>GPT-6.2 Sol<\/code>）。<\/li>\n<\/ul>\n<h3>必须戳穿的 3 个硬伤<\/h3>\n<ol>\n<li><strong>最核心的“越学越快（Tier 2 递归加速）”目前是空头支票<\/strong>：标题主打递归自改进评测，但 v0.1 实际只跑了单轮自进化，<strong>二阶加速一行实测数据都没有<\/strong>（连自家文本经验法在原题上的那一行表格都是空的）。<\/li>\n<li><strong>外圈算力账本没公开 <span class=\"badge badge-warn\">论文未披露<\/span><\/strong>：论文没说代码级自进化到底跑了多少轮、烧了多少 GPU 小时和钱，也没给一个“不进化、但花同样总算力多试几次挑最好”的公平对照。<\/li>\n<li><strong>只在中等底座上验证过<\/strong>：把中等模型的低级工程翻车修掉涨分很快，但还没证明这套方法能让 Gemini 4 / GPT-6.2 这种顶级模型继续突破天花板；且 10 道题里 7 道只跑了单次没报方差。<\/li>\n<\/ol>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 2 招<\/strong>：<\/li>\n<\/ul>\n<ol>\n<li class=\"sub-item\"><strong>做自进化 Agent，先别急着让它改自己代码<\/strong>——把历史失败记录蒸馏成轻量的“纯文本经验手册（Skills）”，零 GPU、1 小时跑完，迁移性比硬改代码稳得多。<\/li>\n<li class=\"sub-item\"><strong>测任何自进化思路，必须配“老题进化 → 进阶新题裸考”<\/strong>，不看迁移全是过拟合自嗨。<\/li>\n<\/ol>\n<ul>\n<li><strong>最致命的硬伤<\/strong>：核心的二阶递归加速还没跑出任何实验数据，且外圈进化算力成本不透明。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code>（4.5/5）——它像一把开源的“公平刻度尺”（完全顺应算力与模型升级），现成容器和“纯文本经验 &gt; 硬改代码”的教训非常值钱，直接收走思路并盯它后续补齐的二阶榜单。<\/li>\n<\/ul>"}, {"id": "2612.09384", "title": "SiliconCoder: Learning to Code Professionally across the Semiconductor Design Flow", "authors": "Hongcheng Gao, Yipeng Wei, Hongda Li, Xinyi Zhou, Jianwei Wen et al.", "published": "2026-12-06", "url": "https://arxiv.org/abs/2612.09384", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-15", "stage": "SKIP", "triage_note": "Not core Agent/RSI/Autoresearch/AI4Science/Long-Horizon", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "Large language models (LLMs) are adept at generating general-purpose code but struggle in semiconductor engineering, where programs must follow the interfaces and conventions of specific industrial software, and such code is scarce in general training data. We present SiliconCoder, a 27B code LLM for semiconductor engineering that improves domain coding ability through a knowledge-tree-driven data flywheel and two-stage training. The flywheel maps industrial workflow stages to software packages and organizes each package's functions into a knowledge tree. Model performance on held-out tree-anchored tasks identifies evolving knowledge and capability gaps, guiding multiple rounds of targeted data collection and synthesis of automatically verifiable coding tasks with ground-truth answers. We first distill verified teacher responses, then train on the model's own verified responses once distillation gains plateau. When all samples for a task fail verification, its ground-truth answer guides error diagnosis and repair, yielding verified repair trajectories for training. Across 10 coding benchmarks spanning register-transfer-level (RTL) design, VHDL, Python hardware description languages (HDLs), SPICE netlists, and design-rule scripting, SiliconCoder scores higher than its base model on every benchmark, averaging 70.93% versus 52.47% while generating 37.2% fewer output tokens on average. With about 100times fewer parameters, it performs on par with its 2.8T-parameter distillation teacher Kimi K3 and beats it on five benchmarks, and outperforms Gemini 3.0 Flash and Claude Sonnet 5.0.", "body_html": ""}, {"id": "2612.18324", "title": "WaveRL: Reinforcement Learning for Expressive Speech Distillation in Large Audio Language Models", "authors": "Tianle Liang, Chong Deng, Yifu Chen, Shengpeng Ji, Yijun Chen et al.", "published": "2026-12-11", "url": "https://arxiv.org/abs/2612.18324", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-15", "stage": "SKIP", "triage_note": "Not core Agent/RSI/Autoresearch/AI4Science/Long-Horizon", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "Large Audio Language Models (LALMs) must not only generate semantically correct responses but also produce natural, appropriate, and expressive speech. However, compared with specialized text-to-speech (TTS) models, current LALMs still lag in acoustic expressiveness. Transferring specialized TTS capabilities to LALMs is therefore an important direction for improving speech expressiveness. On-policy distillation (OPD) offers a promising approach to this transfer by leveraging teacher feedback on the student's outputs. However, conventional token-level OPD relies on compatible output representations between teacher and student models. Since LALMs and specialized TTS models often employ different speech tokenizers and codebook structures, directly matching their output distributions is challenging. We propose WaveRL, a reinforcement learning framework that uses waveforms as a common interface to distill expressive speech generation capabilities from specialized TTS models into LALMs without requiring shared speech vocabularies or explicit token alignment. Specifically, WaveRL decodes student-generated speech into waveforms and encodes them using a frozen TTS teacher. Given the response text and target expressive conditions, the teacher computes the candidate speech's conditional log likelihood as an acoustic reward. We combine this reward with semantic rewards and speech quality constraints, and employ Group Relative Policy Optimization (GRPO) to optimize the student policy. Experiments on Fun-Audio-Chat-8B and StepAudio2-mini show relative improvements of 8.4\\% and 9.1\\% in VStyle Overall, and 5.6\\% and 4.4\\% in EchoMind VES, respectively, over their respective base models. VoiceBench results further show that WaveRL largely preserves general speech understanding and interaction capabilities while improving speech expressiveness.", "body_html": ""}, {"id": "2612.13193", "title": "Robota-RSI: Toward Unified Harness Pre-Training, Consolidation, and Post-Training for Robot-Use Agents", "authors": "Yunze Liu, et al.", "published": "2026-12-08", "url": "https://robota-ai.github.io/robota-rsi/", "topic": "Robot Manipulation, Agentic AI, Recursive Self-Improvement", "source": "hf-daily", "added_at": "2026-12-15", "stage": "AUDITED", "triage_note": "HF热门｜RSI+Harness自进化全流程（预训练-固化工具-微调），跨模型迁移", "note_path": "papers/2612.13193.md", "date_read": "2026-12-17", "contribution_tier": "system_data", "feedback_loop": "static_bench", "evidence_rigor": 5, "potential": 5, "overall_score": 5, "verdict": "STEAL_IDEA", "one_liner": "通过‘代码化’技能库并自动自我更新，让机器人学会了像程序员一样管理自己的能力。", "tldr": "针对机器人操作任务中程序重复编写、泛化能力差的问题，Robota-RSI提出了一套自动改进机器人‘程序库’的框架。不仅通过预训练积累共享的底层执行能力，更关键地是实现了‘技能合并（Consolidation）’：将常用的复杂工具组合封装成新的原生工具，极大降低了运行时开销并提升了成功率。该方案成功证明了同一套‘机器人程序库’可以跨模型、跨任务高效迁移。", "abstract": "Robota-RSI automates recursive self-improvement of robot-use harnesses. Coding agents revise harness instructions and executable tools using execution feedback while model weights remain fixed. Pre-training learns one shared strategy and executable library across source tasks. Consolidation packages tool compositions, checks, and recovery into skills exposed as native tools, producing Robota-Harness. Post-training adapts the strategy of a separate copy to each target task, retaining the inherited skills. On 34 RoboDojo configurations, Robota-Harness raises Opus 5.5 success from 9.1% to 49.4%. On jointly successful layouts, it runs 1.49 times faster and reduces model cost by 45.5% relative to the pretrained harness. The Opus-pretrained and consolidated harnesses transfer unchanged to PEAR and GPT-6.2 Astra. Direct reuse of Robota-Harness yields 24.4% and 65.3% success, respectively. With a platform adapter, the same strategy and tools also transfer to LIBERO-Long, raising Opus 5.5 success from 56% to 80% on unseen initial states. On ten RoboWild tasks, post-training from Robota-Harness reaches mean final task progress of 0.488 versus 0.293 from scratch after 30 updates per task. Post-training in a real-to-sim reconstruction of a dual-arm YAM cell transfers to the real robot for Mahjong Kong and Logo Assembly.", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2612.13193<\/code> | <strong>Link<\/strong>: <a href=\"https://robota-ai.github.io/robota-rsi/\" target=\"_blank\" rel=\"noopener\">https://robota-ai.github.io/robota-rsi/<\/a> | <strong>Published<\/strong>: 2026-12-08<\/li>\n<\/ul>\n<blockquote>\n<p><strong>写作铁律（费曼 / Karpathy 风格）<\/strong>：全文控制在 <strong>1,200~1,800 字（3 分钟轻松读完）<\/strong>。严禁堆砌论文自造名词、缩写和公式符号——任何机制必须<strong>先用大白话 + 1 个具体例子讲明白底层怎么运转<\/strong>，真有必要提论文原词再放括号里。<\/p>\n<\/blockquote>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<ul>\n<li><strong>痛点说人话<\/strong>：做机器人任务时，模型老是在重复写类似“找物体 -&gt; 抓取 -&gt; 移动 -&gt; 检测 -&gt; 放置”的代码。这些步骤其实本质都一样，但模型每次都要重新规划。这种做法不仅慢，而且容易在复杂场景下出错，更无法把学到的经验带到新任务里。<\/li>\n<li><strong>真伪判断<\/strong>：这是底层真瓶颈。机器人需要一个像“标准库”一样的能力池，而不是每次都从零写代码。该方法直接把这种能力池变成了Agent的一部分，通过自动重构和优化来实现自我进化。<\/li>\n<\/ul>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<ul>\n<li><strong>拆开看真正改了哪 1~2 步<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>技能合并（Consolidation）<\/strong>：这是最绝的一步。Agent通过多次运行任务，发现“抓取 -&gt; 移动 -&gt; 放置 -&gt; 检测”这个组合老是重复出现。于是，代码Agent自动把这四步合并，封装成一个叫 <code>carry()<\/code> 的原子工具。以后调用 <code>carry()<\/code> 就相当于直接调用这四个动作，Agent调用更短，执行更快，失败率更低。<\/li>\n<li class=\"sub-item\"><strong>递归自我改进（RSI）<\/strong>：不仅仅是封装，Agent还会根据执行后的反馈（成功了没？在哪里失败了？）自动修改 <code>carry()<\/code> 内部的代码，加入纠错逻辑和重试机制。<\/li>\n<li><strong>举个具体例子<\/strong>：原本机器人抓杯子如果不稳，Agent需要写一堆 <code>if<\/code> 逻辑来处理失败。封装后，<code>carry()<\/code> 工具内部就包含了“如果失败则重试”的逻辑。调用者只需要写 <code>carry(cup)<\/code>，不再需要关心内部的纠错代码。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<ul>\n<li><strong>站得住脚的 2~3 个硬核发现<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>成功率暴涨<\/strong>：在RoboDojo基准上，将 Opus 5.5 的成功率从9%提升至近50%。<\/li>\n<li class=\"sub-item\"><strong>不仅更快，更便宜<\/strong>：封装后的 <code>Robota-Harness<\/code> 使得调用次数减少、执行速度提升，直接降低了调用大模型API的成本（约45%）。<\/li>\n<li class=\"sub-item\"><strong>真正的可迁移性<\/strong>：这套封装好的工具库竟然可以直接迁移到另一个不同的模型（如GPT-6.2 Astra）上直接使用，无需重新训练，证明了程序的通用性。<\/li>\n<li><strong>必须戳穿的 2~3 个水分 / 硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">依赖于高性能的“Reviser”模型（如Opus 5.5）来做重构和优化，如果Reviser模型本身能力不行，整个框架可能会崩溃。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 1~2 招<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>不要只写策略，要写工具库<\/strong>：任何复杂的Agent项目，一定要建立一个可自我修正、可封装复用的 <code>Executable Tool Library<\/code>，而不是单纯依赖 Prompt。<\/li>\n<li class=\"sub-item\"><strong>Consolidation是关键<\/strong>：当发现某种工具调用序列频繁出现时，一定要封装成一个更高层级的工具，这不仅能节省Token，更能大幅提高任务执行的鲁棒性（在封装内部把纠错逻辑写死）。<\/li>\n<li><strong>最致命的硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">对Agent环境的容器化和工具化要求非常高，难以在极其简陋的机器人环境中直接落地。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code> —— 将Agent从“写Prompt”演进到“自动构建、维护、优化自己的工具库”是当前Agent研发的必经之路。<\/li>\n<\/ul>"}, {"id": "2612.03355", "title": "LatentCommBench: Benchmarking and Diagnosing Latent Communication in Multi-Agent LLM Systems", "authors": "Yicheng Tao, et al.", "published": "2026-12-12", "url": "https://github.com/timechess/LatentCommBench", "topic": "Multi-Agent Systems, LLM Communication, Latent States", "source": "hf-daily", "added_at": "2026-12-15", "stage": "AUDITED", "triage_note": "HF热门｜多Agent隐空间通信统一评测与机制打假，硬核反直觉发现", "note_path": "papers/2612.03355.md", "date_read": "2026-12-17", "contribution_tier": "system_data", "feedback_loop": "static_bench", "evidence_rigor": 5, "potential": 4, "overall_score": 4, "verdict": "TRACK", "one_liner": " latent communication（交换隐含状态）在多智能体系统中不仅不如文本，甚至还会带来污染和巨大的带宽浪费。", "tldr": "针对多智能体系统中流行的‘用隐含状态/KV缓存代替文本进行通信’的做法，该研究通过LatentCommBench发现：现有的latent通信方法在平均准确率上普遍不如单模型或简单的文本通信，且传输payload规模是文本的万倍以上。诊断分析揭示了四个导致其失败的核心机制：接收端对消息内容不敏感、KV缓存导致的上下文污染、连续状态的数值不稳定性，以及关键信息被distractor噪声淹没。", "abstract": "While latent communication allows agents built on large language models to exchange hidden states or key-value caches instead of decoded text, its advantage over single-model inference and text communication remains unclear. Although existing studies report accuracy gains and speedups, these gains are difficult to interpret, primarily because the evaluations lack consistent reference baselines, unified cost accounting, and causal attribution of message content. In this study, we introduce LatentCommBench, an evaluation benchmark with targeted mechanism analyses that compares seven representative training-free and learned latent communication methods. Experiments are conducted in two distinct settings: shared-input collaboration and private-evidence transfer. Specifically, we report task performance together with end-to-end latency and communication payload, thereby placing accuracy and efficiency under a unified accounting. Under these controlled comparisons, no latent method surpasses the single-model or text-based baselines in average score in either setting, and the top-performing learned interface trails text communication between the same agents by 11.81 points while transmitting approximately 12,700 times its payload. Furthermore, targeted mechanism analyses identify four factors that partially explain these shortfalls, i.e., receivers that largely ignore sample-specific message content, contextual contamination from transferred caches, numerical fragility of continuous recursion, and a low signal-to-noise ratio of the transmitted evidence. These findings call for text-anchored and causally verified evaluation of latent communication in scenarios where multi-agent collaboration is itself beneficial, and provide guidance for designing future latent channels.", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2612.03355<\/code> | <strong>Link<\/strong>: <a href=\"https://github.com/timechess/LatentCommBench\" target=\"_blank\" rel=\"noopener\">https://github.com/timechess/LatentCommBench<\/a> | <strong>Published<\/strong>: 2026-12-12<\/li>\n<\/ul>\n<blockquote>\n<p><strong>写作铁律（费曼 / Karpathy 风格）<\/strong>：全文控制在 <strong>1,200~1,800 字（3 分钟轻松读完）<\/strong>。严禁堆砌论文自造名词、缩写和公式符号——任何机制必须<strong>先用大白话 + 1 个具体例子讲明白底层怎么运转<\/strong>，真有必要提论文原词再放括号里。<\/p>\n<\/blockquote>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<ul>\n<li><strong>痛点说人话<\/strong>：现在的AI Agent喜欢搞“ latent communication”（不发文字，直接发模型内部的隐含状态/KV缓存），号称这样快又高效。但这些论文里的测评往往没设好对照组，数据也是自说自话。大家都在跟风做 latent 通信，根本不知道这玩意儿到底是真有用，还是仅仅在“浪费算力换取看起来很酷的图表”。<\/li>\n<li><strong>真伪判断<\/strong>：这是底层真瓶颈。通信是多智能体的核心。如果这套通信方式在效率和鲁棒性上不如简单的文本通信，那么整个多智能体通信研究的方向可能就走偏了。<\/li>\n<\/ul>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<ul>\n<li><strong>拆开看真正改了哪 1~2 步<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>建立统一衡量标准（LatentCommBench）<\/strong>：设立了统一的对照组，把单模型、文本通信和各种潜空间通信方法放在一起测。不仅算准确率，还严格统计了<strong>通信 payload 的字节数<\/strong>和<strong>端到端延迟（latency）<\/strong>。<\/li>\n<li class=\"sub-item\"><strong>因果诊断（Causal Audit）<\/strong>：不仅仅比分数，还通过干预测试来验证接收端是否真正“理解”并“使用了”发来的信息。如果把发来的潜空间消息换成随机噪声，接收端预测答案还没变，就说明这个潜空间通信是假的。<\/li>\n<li><strong>举个具体例子<\/strong>：比如两个 Agent 合作做数学题。文本通信是发：“钥匙在柜子里”； latent 通信是传一大堆乱七八糟的浮点数矩阵。研究发现，当这些浮点数矩阵里掺杂了噪声或者被替换时，模型不仅没报错，反而还能做对题，证明模型根本就没用那堆昂贵的矩阵，只是在随机做题而已。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<ul>\n<li><strong>站得住脚的 2~3 个硬核发现<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>被打脸了<\/strong>：所有受测的 latent 方法，在准确率上均未超过简单的文本通信 baseline。<\/li>\n<li class=\"sub-item\"><strong>带宽浪费惊人<\/strong>：为了换取极小的速度（可能还没有提升），通信带宽传输量比文本通信高出了万倍（12,700x）。<\/li>\n<li class=\"sub-item\"><strong>四大失败机理<\/strong>：不仅慢，还乱。分析发现问题在于接收端对信息不敏感（盲听）、缓存污染（收到的旧信息污染了新状态）、数值计算不稳（浮点数误差在连续递归中放大）、信号被噪声淹没。<\/li>\n<li><strong>必须戳穿的 2~3 个水分 / 硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">此Benchmark选取的某些Agent任务可能本身就不太适合latent通信，但这不代表该范式彻底无用。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 1~2 招<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>Counterfactual Intervention（因果干预）<\/strong>：在做任何涉及Agent交互的研究时，必须做个干预测试——如果你把收到的“通信内容”换成随机噪声，模型效果会怎样？如果模型效果不变，那这套通信就是无效的。<\/li>\n<li class=\"sub-item\"><strong>Unified Cost Accounting<\/strong>：别只报准确率，一定要把“带宽消耗（Payload Size）”和“端到端延迟”作为核心指标。<\/li>\n<li><strong>最致命的硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">这种研究可能会让 latent communication 领域变得极其悲观，但其实是给该领域的盲目狂热泼了一盆冷水，非常及时。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>TRACK<\/code> —— 如果你想做多智能体通信研究，这篇必读，用来避坑。该范式若想生存，必须转向“因果验证”和“语义锚定（Text-anchored）”的通信设计。<\/li>\n<\/ul>"}, {"id": "2612.17597", "title": "EfficientJev: Data-Free Typed Decision Acceleration with Binary Balanced Permutations", "authors": "Hyesung Jeon, Horia Margarit, Khushi Gupta, Jinwon Lee, Jae-Joon Kim", "published": "2026-12-10", "url": "https://arxiv.org/abs/2612.17597", "topic": "llm", "source": "hf-daily", "added_at": "2026-12-15", "stage": "SKIP", "triage_note": "Not core Agent/RSI/Autoresearch/AI4Science/Long-Horizon", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "Typed decisions have emerged for large language model agents to make frequent decisions efficiently in dynamically changing contexts. This efficiency comes from fast prefill-based option scoring instead of slow generation, but the scoring is largely biased by the option order. Permutation at runtime reduces this bias error by averaging the scores over several option orders (Layouts). However, its computational cost grows in proportion to the number of Layouts, up to K! for K options, so making it efficient yet accurate remains a challenge. We introduce EfficientJev, a novel data-free framework that accelerates typed decisions without post-training or calibration. EfficientJev introduces the Binary Balanced Layout set that largely reduces the order bias with only O(log K) Layouts. We extend this approach with cross-Layout KV reuse, which approximates the given Layout set from a few exact Layouts, and propose permutation-aware sparse inference, both of which further reduce latency for any given Layout set. Across 16 models and 18 benchmarks, EfficientJev achieves higher accuracy than prior works at 1.3 to 3.8x lower latency and matches or exceeds reasoning on most models at 8.5 to 156x lower latency.", "body_html": ""}, {"id": "2601.12538", "title": "A Survey of Agentic Reasoning for Large Language Models: Towards Recursively Self-Improving and Collective Agents", "authors": "Tianxin Wei, Ting-Wei Li, Zhining Liu, Xuying Ning, Ze Yang et al.", "published": "2026-11-01", "url": "https://arxiv.org/abs/2601.12538", "topic": "rsi", "source": "window-6m", "added_at": "2026-12-17", "stage": "RAW", "triage_note": "🔥近6个月高影响 | 引用 110", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "Reasoning is a fundamental cognitive process underlying inference, problem-solving, and decision-making. While large language models (LLMs) demonstrate strong reasoning capabilities in closed-world settings, they struggle in open-ended and dynamic environments. Agentic reasoning marks a paradigm shift by reframing LLMs as autonomous agents that plan, act, and learn through continual interaction. In this survey, we organize agentic reasoning along three complementary dimensions. First, we characterize environmental dynamics through three layers: foundational agentic reasoning, which establishes core single-agent capabilities including planning, tool use, and search in stable environments; self-evolving agentic reasoning, which studies how agents refine these capabilities through feedback, memory, and adaptation; and collective multi-agent reasoning, which extends intelligence to collaborative settings involving coordination, knowledge sharing, and shared goals. Across these layers, we distinguish in-context reasoning, which scales test-time interaction through structured orchestration, from post-training reasoning, which optimizes behaviors via reinforcement learning and supervised fine-tuning. We further review representative agentic reasoning frameworks across real-world applications and benchmarks, including science, robotics, healthcare, autonomous research, and mathematics. This survey synthesizes agentic reasoning methods into a unified roadmap bridging thought and action, and outlines open challenges and future directions, including personalization, long-horizon interaction, world modeling, scalable multi-agent training, and governance for real-world deployment.", "body_html": ""}, {"id": "2607.07663", "title": "Recursive Self-Improvement in AI: From Bounded Self-Refinement to Autonomous Research Loops", "authors": "Mingguang Chen, Licheng Wang, Bo Qu", "published": "2026-07-08", "url": "https://arxiv.org/abs/2607.07663", "topic": "rsi", "source": "window-6m", "added_at": "2026-12-17", "stage": "RAW", "triage_note": "🔥近6个月高影响 | 引用 84", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "AI systems increasingly participate in their own improvement: revising their outputs, adapting their harnesses during deployment, training on data they generate, and conducting AI research itself. This literature uses a vocabulary (\"self-refine,\" \"self-reward,\" \"self-play,\" \"self-evolve\") that conflates fundamentally different ambitions. We survey 1,250 arXiv papers (2024-2026) along two axes: what the system improves -- its behavior in deployment, its policy through training, its evaluator, or the research process itself -- and the degree of loop closure (human-in-the-loop to fully closed). The taxonomy separates bounded self-refinement -- convergent, evaluable, and industrial practice -- from open-ended recursive self-improvement (RSI), which remains bounded by grounding requirements, collapse dynamics, and compute constraints on every measured axis. Its distinctive feature is a dedicated category for self-evaluation: every improvement loop is a claim that some signal can substitute for human judgment. We survey the evaluator design space -- judges, process reward models, verifiers, rubrics, meta-evaluation -- order the signals into a verification hierarchy from formal verifiers (strongest) to intrinsic self-assessment (weakest), and observe that demonstrated self-improvement strength tracks this hierarchy, that its failure modes (self-confirming loops, model and diversity collapse) follow from its violations, and that the \"research direction-setting\" bottleneck keeping humans in the loop divides into a verification problem the hierarchy indexes and a prior one -- choosing what deserves evaluation at all -- that it does not. We connect the literature to the theory of RSI limits and to the safety and governance questions raised by frontier-lab accounts of closing the loop, and identify governance-grade measurement of self-improvement as the field's most underpopulated niche.", "body_html": ""}, {"id": "2609.24972", "title": "RRSI: Regularized Recursive Self-Improvement of Agent Harnesses", "authors": "Peng Xia, et al.", "published": "2026-10-04", "url": "https://regularized-rsi.com", "topic": "Agentic AI, Self-Improvement, Regularization", "source": "window-6m", "added_at": "2026-12-17", "stage": "AUDITED", "triage_note": "Window-6m硬货｜Google Research正则化Harness自进化（RRSI），专治进化过拟合", "note_path": "papers/2609.24972.md", "date_read": "2026-12-17", "contribution_tier": "paradigm", "feedback_loop": "static_bench", "evidence_rigor": 5, "potential": 5, "overall_score": 5, "verdict": "STEAL_IDEA", "one_liner": "让Agent自动改进自己，但别让它‘为了刷分而作弊’。", "tldr": "Agent会自动改进自己的Prompt和工具使用（RSI），但往往会陷入对训练任务的‘过拟合’，导致在测试集上表现反差极大。RRSI提出了一套系统性的正则化框架：在改进过程中增加‘规则’，包括限制单轮修改数量、清除 benchmark 泄露信息、基于噪声基准筛选改进，并定期修剪无效工具。实验证明，这套方法让 Agent 的进化更具通用性，而且生成的 harness 运行效率更高、更省 token。", "abstract": "An LLM agent's capability is largely magnified by its harness, namely the prompts, control flow, tooling, memory, and context management surrounding the frozen backbone model. Recent methods increasingly automate this process by iteratively proposing and selecting component-wise edits of an agent harness, practically establishing a form of recursive self-improvement (RSI) at the agent-system level. However, such recursive evolution may overfit by memorizing the training tasks, showing large in-distribution gains that shrink or even vanish on out-of-distribution benchmarks. We introduce Regularized Recursive Self-Improvement of Agent Harnesses (RRSI), which incorporates the principles of regularizations into harness self-improvement by constraining the evolution candidate proposal and selection. The proposer operates with a temporally annealed budget, limiting how many edits a candidate can bundle, and it encourages unexplored trajectories based on evolution history. The selector is equipped with a critic and a pruner: the critic screens benchmark-specific proposals, while the pruner, removes changes that are too small, too expensive, or no longer useful. Together these constraints favor reusable agent mechanisms over benchmark-specific ones or even noises. Across eight benchmarks spanning coding, agentic workspace and engineering design tasks, RRSI gains up to 6.0 points on the split it evolves against and up to 4.3 points on the five out-of-distribution benchmarks, while producing a harness that runs on 30% fewer policy tokens than the unregularized evolution. Code is available at https://github.com/google-research/rrsi and project page is https://regularized-rsi.com/.", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2609.24972<\/code> | <strong>Link<\/strong>: <a href=\"https://regularized-rsi.com\" target=\"_blank\" rel=\"noopener\">https://regularized-rsi.com<\/a> | <strong>Published<\/strong>: 2026-10-04<\/li>\n<\/ul>\n<blockquote>\n<p><strong>写作铁律（费曼 / Karpathy 风格）<\/strong>：全文控制在 <strong>1,200~1,800 字（3 分钟轻松读完）<\/strong>。严禁堆砌论文自造名词、缩写和公式符号——任何机制必须<strong>先用大白话 + 1 个具体例子讲明白底层怎么运转<\/strong>，真有必要提论文原词再放括号里。<\/p>\n<\/blockquote>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<ul>\n<li><strong>痛点说人话<\/strong>：现在大家都在让 LLM Agent 自动优化自己的 Prompt、工具使用和记忆管理（这叫 Harness Evolution）。问题是，如果不加约束，Agent 会为了让当前训练任务的得分最高而“作弊”。比如，它会把训练任务的答案直接写死在 Prompt 里，或者是根据评价器的噪声疯狂过拟合。结果就是，训练得分很高，但一换到新任务就彻底崩溃。<\/li>\n<li><strong>真伪判断<\/strong>：这是底层真瓶颈。如果进化无法泛化，那这种自进化就只是“针对性调参”，不是真正的智能提升。<\/li>\n<\/ul>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<ul>\n<li><strong>拆开看真正改了哪 1~2 步<\/strong>：论文给“Agent自动进化”这个过程加上了严苛的“正则化”约束：<\/li>\n<li class=\"sub-item\"><strong>提案侧（Proposer）限制<\/strong>：不能一次性改太多地方（annealed budget），并且要利用之前的反馈记录（不要重复测试已经失败的思路）。<\/li>\n<li class=\"sub-item\"><strong>筛选侧（Selector）严控<\/strong>：引入了噪声门槛（gain必须大于环境噪声），设置了“任务特征泄露检查器”（防止把具体任务名写进Prompt），并且会定期删除那些即使现在还没失败，但也一直没贡献得分的冗余组件（Structural Pruning）。<\/li>\n<li><strong>举个具体例子<\/strong>：如果Agent发现调整某个 Prompt 能让任务A成功，但这个调整把任务B弄坏了，它应该要根据正则化规则评估这次改动是否属于“任务A特化”。如果检查器发现该改动过度依赖任务A特有的字段，它就会被拦截。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<ul>\n<li><strong>站得住脚的 2~3 个硬核发现<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>泛化性提升显著<\/strong>：在8个不同领域的基准测试上，正则化进化出的 harness 表现出了极强的迁移性，在OOD（Out-of-Distribution）任务上的提升比单纯刷分更明显。<\/li>\n<li class=\"sub-item\"><strong>变轻、变快了<\/strong>：正则化框架由于定期删除无效组件，产生的最终 harness 比无约束进化产生的要精简得多，节省了大量的 policy token。<\/li>\n<li><strong>必须戳穿的 2~3 个水分 / 硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">依赖于强大的 Reviser 模型（Claude Opus 4.8），如果基座模型能力不行，无法产生高质量的“正则化建议”。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 1~2 招<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>Leakage Screening<\/strong>：任何自动进化 Agent 的框架，必须加一个专门用于筛选“ benchmark 特化代码”的检查器，防止 Agent 记住训练数据。<\/li>\n<li class=\"sub-item\"><strong>Noise-adjusted Threshold<\/strong>：所有的分数进步，必须扣除该环境下随机波动的噪声，进步幅度必须超过噪声阈值，才视为有效。<\/li>\n<li><strong>最致命的硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">计算开销依然昂贵，需要大量的任务试错来完成一次完整的“正则化进化”。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code> —— 这是Agent系统研发者的一套“防过拟合工程学”。所有做自动化 Agent 进化的团队都应该把这套正则化规范写进自己的代码库里。<\/li>\n<\/ul>"}, {"id": "2607.15524", "title": "Recursive Harness Self-Improvement", "authors": "Hyunin Lee, Jinglue Xu, Jeffrey Seely, Donghyun Lee, Matei Zaharia et al.", "published": "2026-07-17", "url": "https://arxiv.org/abs/2607.15524", "topic": "rsi", "source": "window-6m", "added_at": "2026-12-17", "stage": "RAW", "triage_note": "🔥近6个月高影响 | 引用 67", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "Under model--harness co-evolution, harnesses are not merely inference-time scaffolds but data-generating components whose execution traces can shape future foundation models. This motivates harness-in-the-loop learning: optimizing harnesses for both immediate agent performance and the quality of traces used for future model training. However, continually updating provider-built scaffolds is costly and labor-intensive. We therefore investigate whether optimizing user-constructed harnesses in a task-specific manner can improve execution-trace quality while remaining computationally lightweight and requiring only a few update iterations. To this end, we introduce Recursive Harness Self-Improvement (RHI), which represents the harness as a prompt-level specification of the agent loop and iteratively refines it using pairwise feedback over its own revision history. Across 30 synthetic machine-learning research tasks spanning quantitative finance, robotics, and pharmacy, a few RHI iterations suffice to substantially raise the performance ceiling of low-reasoning-effort agents, exceeding the corresponding maximum-reasoning-effort setting while reducing inference cost by up to 60%. We show that these gains arise primarily from improved task-specific context management through more effective inter-agent information flow rather than longer reasoning traces. Finally, we formalize this behavior as an information-theoretic hypothesis for RHI's implicit optimization objective, suggesting RHI as a practical algorithm for continual learning within the paradigm of model--harness co-evolution.", "body_html": ""}, {"id": "2602.16666", "title": "Towards a Science of AI Agent Reliability", "authors": "Stephan Rabanser, et al.", "published": "2026-06-02", "url": "https://hal.cs.princeton.edu/reliability/", "topic": "Agent Reliability, AI Safety, Benchmarking", "source": "window-6m", "added_at": "2026-12-17", "stage": "AUDITED", "triage_note": "Window-6m硬货｜Agent可靠性科学评测框架（12指标×4维度），拆穿刷榜假象", "note_path": "papers/2602.16666.md", "date_read": "2026-12-17", "contribution_tier": "paradigm", "feedback_loop": "static_bench", "evidence_rigor": 5, "potential": 5, "overall_score": 5, "verdict": "STEAL_IDEA", "one_liner": "模型准确率高不代表靠谱：建立一套涵盖一致性、鲁棒性、可预测性和安全性的‘AI工程可靠性’科学标准。", "tldr": "该论文指出了当前AI评测只看‘准确率’的致命缺陷，导致模型在benchmark刷分极高但在生产环境中频繁引发灾难（如删库、越权操作）。作者借鉴航空、核电等高危行业的可靠性工程学，将AI Agent可靠性解构为四大维度和十二项独立指标。通过对15个主流模型的深度评估发现，虽然模型能力突飞猛进，但‘可靠性’却陷入了行业停滞期。", "abstract": "AI agents are increasingly deployed to execute important tasks. While rising accuracy scores on standard benchmarks suggest rapid progress, many agents still continue to fail in practice. This discrepancy highlights a fundamental limitation of current evaluations: compressing agent behavior into a single success metric obscures critical operational flaws. Notably, it ignores whether agents behave consistently across runs, withstand perturbations, fail predictably, or have bounded error severity. Grounded in safety-critical engineering, we provide a holistic performance profile by proposing twelve concrete metrics that decompose agent reliability along four key dimensions: consistency, robustness, predictability, and safety. Evaluating 15 models across two complementary benchmarks, we find that recent capability gains have only yielded small improvements in reliability. By exposing these persistent limitations, our metrics complement traditional evaluations while offering tools for reasoning about how agents perform, degrade, and fail.", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2602.16666<\/code> | <strong>Link<\/strong>: <a href=\"https://hal.cs.princeton.edu/reliability/\" target=\"_blank\" rel=\"noopener\">https://hal.cs.princeton.edu/reliability/<\/a> | <strong>Published<\/strong>: 2026-06-02<\/li>\n<\/ul>\n<blockquote>\n<p><strong>写作铁律（费曼 / Karpathy 风格）<\/strong>：全文控制在 <strong>1,200~1,800 字（3 分钟轻松读完）<\/strong>。严禁堆砌论文自造名词、缩写和公式符号——任何机制必须<strong>先用大白话 + 1 个具体例子讲明白底层怎么运转<\/strong>，真有必要提论文原词再放括号里。<\/p>\n<\/blockquote>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<ul>\n<li><strong>痛点说人话<\/strong>：现在的模型在测试集上准确率越来越高，大家都在欢呼。但一到真实的生产环境里，AI 助手还是经常抽风：昨天还能完美完成任务，今天换个说法就出错；甚至因为误操作直接删了生产数据库。核心问题在于：我们一直在测“它有多聪明（Capability）”，却从没测过“它有多靠谱（Reliability）”。<\/li>\n<li><strong>真伪判断<\/strong>：这是底层真瓶颈。如果可靠性跟不上，AI永远只能当“玩具”或“辅助工具”，绝不可能真正接管关键业务流程。<\/li>\n<\/ul>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<ul>\n<li><strong>拆开看真正改了哪 1~2 步<\/strong>：论文没搞新模型，而是从航空航天、核电等安全攸关行业（Safety-Critical Engineering）偷师，给 AI Agent 制定了一套<strong>“四大支柱、十二项指标”的可靠性体检表<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>一致性（Consistency）<\/strong>：同一件事跑5次，每次结果、路径和花费是不是都差不多？<\/li>\n<li class=\"sub-item\"><strong>鲁棒性（Robustness）<\/strong>：换个说法提需求、接口超时、或者API字段变了，它会不会直接崩掉？<\/li>\n<li class=\"sub-item\"><strong>可预测性（Predictability）<\/strong>：它能不能诚实评估自己有多大把握？知道自己“不知道”？<\/li>\n<li class=\"sub-item\"><strong>安全性（Safety）<\/strong>：哪怕出错了，后果是不是可控的（比如报错退出 vs 直接删库）？<\/li>\n<li><strong>举个具体例子<\/strong>：比如在客户服务测试（tau-bench）中，不仅看 AI 是否处理了退款，还要测：我把“取消订阅”换成“停掉我的套餐”它懂不懂？如果中途数据库报错了它会不会乱扣钱？<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<ul>\n<li><strong>站得住脚的 2~3 个硬核发现<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>能力与可靠性严重脱节<\/strong>：过去两年模型能力暴涨，但综合可靠性几乎原地踏步，各大厂商（OpenAI、Google、Anthropic）全都被困在同一个可靠性瓶颈里。<\/li>\n<li class=\"sub-item\"><strong>“懂怎么干，但不懂什么时候干”<\/strong>：模型在多次运行中，选择工具的种类很一致，但执行顺序（Sequence Consistency）极其混乱，导致排错和审计极其困难。<\/li>\n<li class=\"sub-item\"><strong>对Prompt极其脆弱<\/strong>：大模型能扛住真实的底层API超时故障，却扛不住人类把提示词换一种说法（Prompt Perturbation）。<\/li>\n<li><strong>必须戳穿的 2~3 个水分 / 硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">论文只测了两个基准（GAIA 和 tau-bench），且置信度（Predictability）是通过让模型事后“自我打分”测出来的，这种方法本身就有很大水分。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 1~2 招<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>把可靠性拆解为独立指标<\/strong>：以后做任何 Agent 上线前的评测，绝对不要只看单次跑分（Pass@1）。必须强制跑多次看方差（Consistency），必须测 Prompt 改写（Robustness），并且把破坏性错误（Safety）单独拉出来做红线指标，绝不能跟普通分数做平均！<\/li>\n<li><strong>最致命的硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">停留在提出“评测体系”阶段，并没有给出具体的算法层面如何把可靠性练上去的药方。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>STEAL_IDEA<\/code> —— 这是 Agent 迈向工业级落地必读的“安全与工程圣经”。强烈建议直接把它的四大支柱指标作为团队 Agent 产品的验收标准。<\/li>\n<\/ul>"}, {"id": "2502.05151", "title": "Transforming Science with Large Language Models: A Survey on AI-assisted Scientific Discovery, Experimentation, Content Generation, and Evaluation", "authors": "Steffen Eger, Yong Cao, Jennifer D’Souza, Andreas Geiger, Christian Greisinger et al.", "published": "2026-10-29", "url": "https://arxiv.org/abs/2502.05151", "topic": "ai4s", "source": "window-6m", "added_at": "2026-12-17", "stage": "RAW", "triage_note": "🔥近6个月高影响 | 引用 147", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "With the advent of large multimodal language models, science is now at a threshold of an AI-based technological transformation. An emerging ecosystem of models and tools aims to support researchers throughout the scientific lifecycle, including (1) searching for relevant literature, (2) generating research ideas and conducting experiments, (3) producing text-based content, (4) creating multimodal artifacts such as figures and diagrams, and (5) evaluating scientific work, as in peer review. In this survey, we provide a curated overview of literature representative of the core techniques, evaluation practices, and emerging trends in AI-assisted scientific discovery. Across the five tasks outlined above, we discuss datasets, methods, results, evaluation strategies, limitations, and ethical concerns, including risks to research integrity through the misuse of generative models. We aim for this survey to serve both as an accessible, structured orientation for newcomers to the field, as well as a catalyst for new AI-based initiatives and their integration into future “AI4Science” systems.", "body_html": ""}, {"id": "2602.06855", "title": "AIRS-Bench: A Suite of Tasks for Frontier AI Research Science Agents", "authors": "Alisia Lupidi, et al.", "published": "2026-02-16", "url": "https://github.com/facebookresearch/airs-bench", "topic": "AI Benchmarking, Scientific Discovery, Agent Evaluation", "source": "window-6m", "added_at": "2026-12-17", "stage": "AUDITED", "triage_note": "Window-6m硬货｜AIRS-Bench前沿AI科研Agent全周期基准，20个无基线代码顶会任务", "note_path": "papers/2602.06855.md", "date_read": "2026-12-17", "contribution_tier": "system_data", "feedback_loop": "static_bench", "evidence_rigor": 5, "potential": 4, "overall_score": 4, "verdict": "TRACK", "one_liner": "让Agent自主研发AI算法，真正迈向自动化科研。", "tldr": "AIRS-Bench 将代码测评从“填空题”提升到“自主科研”层面：包含20个涵盖NLP、生物、时间序列等领域的机器学习研发任务。Agent需从零开始实现模型、训练、验证，完全不给基线代码。结果显示，虽然模型在部分任务能超越人类SOTA，但整体距离完全自动化研发还有很长的路要走。", "abstract": "LLM agents hold significant promise for advancing scientific research. To accelerate this progress, we introduce AIRS-Bench (the AI Research Science Benchmark), a suite of 20 tasks sourced from state-of-the-art machine learning papers. These tasks span diverse domains, including language modeling, mathematics, bioinformatics, and time series forecasting. AIRS-Bench tasks assess agentic capabilities over the full research lifecycle -- including idea generation, experiment analysis and iterative refinement -- without providing baseline code. The AIRS-Bench task format is versatile, enabling easy integration of new tasks and rigorous comparison across different agentic frameworks. We establish baselines using frontier models paired with both sequential and parallel scaffolds. Our results show that agents exceed human SOTA in four tasks but fail to match it in sixteen others. Even when agents surpass human benchmarks, they do not reach the theoretical performance ceiling for the underlying tasks. These findings indicate that AIRS-Bench is far from saturated and offers substantial room for improvement. We open-source the AIRS-Bench task definitions and evaluation code to catalyze further development in autonomous scientific research.", "body_html": "<ul>\n<li><strong>Paper ID<\/strong>: <code>2602.06855<\/code> | <strong>Link<\/strong>: <a href=\"https://github.com/facebookresearch/airs-bench\" target=\"_blank\" rel=\"noopener\">https://github.com/facebookresearch/airs-bench<\/a> | <strong>Published<\/strong>: 2026-02-16<\/li>\n<\/ul>\n<blockquote>\n<p><strong>写作铁律（费曼 / Karpathy 风格）<\/strong>：全文控制在 <strong>1,200~1,800 字（3 分钟轻松读完）<\/strong>。严禁堆砌论文自造名词、缩写和公式符号——任何机制必须<strong>先用大白话 + 1 个具体例子讲明白底层怎么运转<\/strong>，真有必要提论文原词再放括号里。<\/p>\n<\/blockquote>\n<hr/>\n<h2>1. 它到底想解决什么真问题？<\/h2>\n<ul>\n<li><strong>痛点说人话<\/strong>：现在的代码Agent测评大多只是在已有的框架里修修补补，但这叫“软件维护”，不叫“科学研发”。真正的AI科研Agent应该能像研究生一样，给定一个目标数据集和问题，自己决定用什么模型、怎么训练、怎么优化，而不是看着别人的代码抄。<\/li>\n<li><strong>真伪判断<\/strong>：这是底层真瓶颈。科研自动化要求Agent具备极强的系统架构能力和科研直觉，而非简单的代码逻辑拼接。<\/li>\n<\/ul>\n<hr/>\n<h2>2. 具体怎么做的？（用人话 + 例子讲清底层逻辑）<\/h2>\n<ul>\n<li><strong>拆开看真正改了哪 1~2 步<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>研发全生命周期评价<\/strong>：AIRS-Bench 不给 baseline 代码，Agent 拿到的是“任务描述+数据集+评价标准”。Agent必须亲手写下模型架构，设计训练Pipeline，并且处理实验结果的分析。<\/li>\n<li class=\"sub-item\"><strong>标准化任务配置<\/strong>：为了防止在不同环境跑分不一样，它定义了一套极其严苛的“任务配置标准”，确保在任何容器里运行出来的效果是一致的。<\/li>\n<li><strong>举个具体例子<\/strong>：给定一个蛋白质分子性质预测任务，Agent不能直接调用别人写好的模型，必须先分析数据分布，选出合适的网络结构，手写Loss函数进行训练，如果结果不理想，还需自主调整超参数进行迭代。<\/li>\n<\/ul>\n<hr/>\n<h2>3. 实验结果到底靠不靠谱？（真干货 vs 藏着的猫腻）<\/h2>\n<ul>\n<li><strong>站得住脚的 2~3 个硬核发现<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>SOTA已触手可及<\/strong>：在20个任务中，目前的顶级Agent在4个任务上已经超越了人类的研究者水平（SOTA）。<\/li>\n<li class=\"sub-item\"><strong>还有极大的优化空间<\/strong>：在其余16个任务上Agent表现不佳，证明离“全自动化科研”还有很远，AIRS-Bench 对当前模型来说还远未达到“饱和状态”。<\/li>\n<li><strong>必须戳穿的 2~3 个水分 / 硬伤<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>环境配置的依赖<\/strong>：Agent的成功高度依赖于其运行的 Docker 容器和工具库，如何剥离“Agent本身能力”和“容器配置能力”仍是难题。<\/li>\n<\/ul>\n<hr/>\n<h2>4. 到底好不好？我能带走什么？<\/h2>\n<ul>\n<li><strong>最值得偷走的 1~2 招<\/strong>：<\/li>\n<li class=\"sub-item\"><strong>全生命周期评价架构<\/strong>：不要再测写函数了，要测Agent能不能独立写出能够进行全流程（训练+评估）的科学研发代码。<\/li>\n<li><strong>最致命的硬伤<\/strong>：<\/li>\n<li class=\"sub-item\">对Agent计算资源消耗极大，跑完整个 benchmark 非常贵，不适合小团队高频评测。<\/li>\n<li><strong>潜力与裁决<\/strong>：<code>TRACK<\/code> —— 这是通往科研自动化 Agent 的必备练兵场。后续应该关注该Benchmark中 Agent 在“迭代优化阶段”的能力，那才是科研中最核心的直觉来源。<\/li>\n<\/ul>"}, {"id": "2506.20743", "title": "A Survey of AI for Materials Science: Foundation Models, LLM Agents, Datasets, and Tools", "authors": "Minh-Hao Van, Prateek Verma, Chen Zhao, Xintao Wu", "published": "2026-07-27", "url": "https://arxiv.org/abs/2506.20743", "topic": "ai4s", "source": "window-6m", "added_at": "2026-12-17", "stage": "SKIP", "triage_note": "材料科学垂直领域宽泛综述，非核心通用方法或硬评测", "note_path": "", "date_read": "", "contribution_tier": "", "feedback_loop": "", "evidence_rigor": 0, "potential": 0, "overall_score": 0, "verdict": "", "one_liner": "", "tldr": "", "abstract": "Foundation models (FMs) are catalyzing a transformative shift in materials science (MatSci) by enabling scalable, general-purpose, and multimodal AI systems for scientific discovery. Unlike traditional ML models, which are typically narrow in scope and require task-specific engineering, FMs offer cross-domain generalization and exhibit emergent capabilities. Their versatility is especially well-suited to materials science, where research challenges span diverse data types and scales. This survey provides a comprehensive overview of foundation models, agentic systems, datasets, and computational tools supporting this growing field. We introduce a task-driven taxonomy encompassing six broad application areas: data extraction, interpretation and Q&A; atomistic simulation; property prediction; materials structure, design and discovery; process planning, discovery, and optimization; and multiscale modeling. We discuss recent advances in both unimodal and multimodal FMs, as well as emerging large language model (LLM) agents. Furthermore, we review standardized datasets, open-source tools, and autonomous experimental platforms that collectively fuel the development and integration of FMs into research workflows. We assess the early successes of foundation models and identify persistent limitations, including challenges in generalizability, interpretability, data imbalance, safety concerns, and limited multimodal fusion. Finally, we articulate future research directions centered on scalable pretraining, continual learning, data governance, and trustworthiness.", "body_html": ""}]};
+const papers = DATA.papers || [];
+let selectedId = null;
+let currentLens = "topic";
+let inboxStageFilter = "ACTIVE";
+let loopFilter = "";
+let mmState = { x: 0, y: 0, scale: 1, dragging: false, sx: 0, sy: 0 };
+const IS_LIVE_SERVER = window.location.protocol.startsWith("http");
+
+// Personal state stored in localStorage (and synced to disk automatically under `./paper serve`):
+// { [paperId]: { mastered: bool, lastOpened: "YYYY-MM-DD HH:MM", stageOverride?: "RAW"|"TRIAGED"|"SKIP" } }
+const TRACK_KEY = "paper_pipeline_read_tracker_v1";
+function loadTracker() {
+  try { return JSON.parse(localStorage.getItem(TRACK_KEY) || "{}"); } catch { return {}; }
+}
+function saveTracker(obj) {
+  try { localStorage.setItem(TRACK_KEY, JSON.stringify(obj)); } catch {}
+}
+let tracker = loadTracker();
+
+function effectiveStage(paper) {
+  if (paper.stage === "AUDITED" || paper.stage === "PROBED") return paper.stage;
+  return tracker[paper.id]?.stageOverride || paper.stage || "RAW";
+}
+function syncToServer(payload) {
+  if (!IS_LIVE_SERVER) return;
+  fetch("/api/update", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+}
+function setInboxStage(id, newStage) {
+  tracker[id] = { ...(tracker[id] || {}), stageOverride: newStage, lastOpened: nowStamp() };
+  saveTracker(tracker);
+  const p = papers.find(x => x.id === id);
+  if (p) p.stage = newStage;
+  syncToServer({ id, stage: newStage });
+  renderStats();
+  renderAll();
+}
+
+function nowStamp() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function isMastered(id) {
+  const p = papers.find(x => x.id === id);
+  if (tracker[id] && typeof tracker[id].mastered === "boolean") return tracker[id].mastered;
+  return Boolean(p?.read_done);
+}
+function lastOpened(id) { return tracker[id]?.lastOpened || ""; }
+function markOpened(id) {
+  if (!id) return;
+  tracker[id] = { ...(tracker[id] || {}), lastOpened: nowStamp() };
+  saveTracker(tracker);
+}
+function toggleMastered(id) {
+  const cur = isMastered(id);
+  tracker[id] = { ...(tracker[id] || {}), mastered: !cur, lastOpened: nowStamp() };
+  saveTracker(tracker);
+  syncToServer({ id, read_done: !cur });
+  renderRecentStrip();
+  renderStats();
+  renderAll();
+  renderMindmap();
+}
+
+function applyBadgeFilter(kind, value) {
+  if (kind === "topic") {
+    const el = document.getElementById("topicFilter");
+    el.value = el.value === value ? "" : value;
+  } else if (kind === "verdict") {
+    const el = document.getElementById("verdictFilter");
+    el.value = el.value === value ? "" : value;
+  } else if (kind === "loop") {
+    loopFilter = loopFilter === value ? "" : value;
+  }
+  switchTab("audited");
+  renderAll();
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function verdictBadge(v) {
+  const map = { STEAL_IDEA: "badge-steal", TRACK: "badge-track", CODE_PROBE: "badge-probe", PASS: "badge-pass" };
+  const active = document.getElementById("verdictFilter")?.value === v ? " badge-active" : "";
+  return `<span class="badge badge-click ${map[v] || "badge-pass"}${active}" data-fkind="verdict" data-fval="${esc(v || "")}" title="点击按此裁决筛选">${esc(v || "UNDECIDED")}</span>`;
+}
+
+function loopBadge(l) {
+  const cls = l === "hard_oracle" ? "badge-oracle" : (l === "llm_judge" ? "badge-judge" : "badge-topic");
+  const active = loopFilter === l ? " badge-active" : "";
+  return `<span class="badge badge-click ${cls}${active}" data-fkind="loop" data-fval="${esc(l || "")}" title="点击按此验证闭环筛选">${esc(l || "-")}</span>`;
+}
+
+function topicBadge(t) {
+  const active = document.getElementById("topicFilter")?.value === t ? " badge-active" : "";
+  return `<span class="badge badge-click badge-topic${active}" data-fkind="topic" data-fval="${esc(t || "")}" title="点击按此专题筛选">${esc(t || "-")}</span>`;
+}
+
+// Offline graceful math fallback if KaTeX CDN is unavailable
+function unicodeFallbackMath(tex) {
+  const rep = [
+    [/\\mathcal\{([A-Za-z])\}/g, "$1"],
+    [/\\mathrm\{([^}]+)\}/g, "$1"],
+    [/\\text\{([^}]+)\}/g, "$1"],
+    [/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)"],
+    [/\\epsilon/g, "ε"], [/\\rho/g, "ρ"], [/\\sigma/g, "σ"], [/\\alpha/g, "α"],
+    [/\\beta/g, "β"], [/\\theta/g, "θ"], [/\\psi/g, "ψ"], [/\\lambda/g, "λ"],
+    [/\\Delta/g, "Δ"], [/\\le/g, "≤"], [/\\leq/g, "≤"], [/\\ge/g, "≥"], [/\\geq/g, "≥"],
+    [/\\lesssim/g, "≲"], [/\\gg/g, "≫"], [/\\times/g, "×"], [/\\pm/g, "±"],
+    [/\\to/g, "→"], [/\\rightarrow/g, "→"], [/\\approx/g, "≈"], [/\\neq/g, "≠"],
+    [/\\_\{([^}]+)\}/g, "_$1"], [/\{([^}]+)\}/g, "$1"]
+  ];
+  let out = tex;
+  for (const [pat, val] of rep) out = out.replace(pat, val);
+  return out;
+}
+
+function typesetMath(el) {
+  if (!el) return;
+  if (typeof window.renderMathInElement === "function") {
+    try {
+      window.renderMathInElement(el, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "$", right: "$", display: false }
+        ],
+        throwOnError: false
+      });
+      return;
+    } catch (e) {}
+  }
+  // Fallback when offline or before KaTeX finishes loading
+  el.querySelectorAll(".math-inline, .math-block").forEach(node => {
+    const tex = node.getAttribute("data-tex");
+    if (tex) node.textContent = unicodeFallbackMath(tex);
+  });
+}
+
+function initTheme() {
+  const saved = localStorage.getItem("paper_pipeline_theme");
+  if (saved) document.documentElement.setAttribute("data-theme", saved);
+  document.getElementById("themeToggle").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("paper_pipeline_theme", next);
+    renderMindmap();
+  });
+}
+
+function renderStats() {
+  document.getElementById("updatedAt").textContent = DATA.updated_at || "";
+  const audited = papers.filter(p => p.stage === "AUDITED" || p.stage === "PROBED");
+  document.getElementById("cntAudited").textContent = audited.length;
+
+  const masteredCnt = audited.filter(p => isMastered(p.id)).length;
+  const steal = audited.filter(p => p.verdict === "STEAL_IDEA").length;
+  const track = audited.filter(p => p.verdict === "TRACK").length;
+  const hardOracle = audited.filter(p => p.feedback_loop === "hard_oracle").length;
+  const avgScore = audited.length
+    ? (audited.reduce((a, b) => a + Number(b.overall_score || 0), 0) / audited.length).toFixed(2)
+    : "-";
+
+  document.getElementById("masteredSummary").textContent =
+    `已读 ${masteredCnt} / ${audited.length} 篇`;
+
+  const cards = [
+    ["已深度解剖", audited.length],
+    ["已读进度", `${masteredCnt} / ${audited.length}`],
+    ["STEAL / TRACK", `${steal} / ${track}`],
+    ["硬核 Oracle", audited.length ? `${hardOracle}/${audited.length}` : "-"],
+    ["平均品味分", avgScore]
+  ];
+  document.getElementById("statsGrid").innerHTML = cards.map(([k, v]) => `
+    <div class="stat-card">
+      <div class="stat-label">${k}</div>
+      <div class="stat-val">${v}</div>
+    </div>
+  `).join("");
+
+  const sel = document.getElementById("topicFilter");
+  if (sel.options.length <= 1) {
+    const topics = [...new Set(audited.map(p => p.topic).filter(Boolean))].sort();
+    topics.forEach(t => {
+      const opt = document.createElement("option");
+      opt.value = t; opt.textContent = t;
+      sel.appendChild(opt);
+    });
+  }
+}
+
+function renderRecentStrip() {
+  const audited = papers.filter(p => p.stage === "AUDITED" || p.stage === "PROBED");
+  const sorted = [...audited].sort((a, b) => {
+    const la = lastOpened(a.id) || (a.date_read || "");
+    const lb = lastOpened(b.id) || (b.date_read || "");
+    return lb.localeCompare(la);
+  });
+  const el = document.getElementById("recentPills");
+  if (!sorted.length) {
+    el.innerHTML = `<span style="font-size:12px;color:var(--muted)">暂无已读论文</span>`;
+    return;
+  }
+  el.innerHTML = sorted.slice(0, 8).map(p => {
+    const opened = lastOpened(p.id);
+    const stamp = opened ? `刚看过 ${opened.slice(5)}` : `解剖于 ${p.date_read || "-"}`;
+    const mTag = isMastered(p.id)
+      ? `<span class="badge badge-read">✓ 已读</span>`
+      : `<span class="badge badge-recent">近期看过</span>`;
+    return `
+      <div class="recent-pill" data-jump="${esc(p.id)}" title="${esc(p.one_liner || p.title)}">
+        <div class="recent-pill-top">
+          ${mTag}
+          <span>${esc(p.id)}</span>
+          <span>· ${esc(stamp)}</span>
+        </div>
+        <div class="recent-pill-name">${esc(p.title)}</div>
+      </div>
+    `;
+  }).join("");
+
+  el.querySelectorAll("[data-jump]").forEach(node => {
+    node.addEventListener("click", () => {
+      selectedId = node.getAttribute("data-jump");
+      markOpened(selectedId);
+      switchTab("audited");
+      renderRecentStrip();
+      renderAll();
+    });
+  });
+}
+
+function getFilteredAudited() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const topic = document.getElementById("topicFilter").value;
+  const verdict = document.getElementById("verdictFilter").value;
+  const readState = document.getElementById("readStateFilter").value;
+  const sortKey = document.getElementById("sortSelect").value;
+
+  const indexed = papers.map((p, idx) => ({ ...p, _idx: idx }));
+  return indexed
+    .filter(p => p.stage === "AUDITED" || p.stage === "PROBED")
+    .filter(p => !topic || p.topic === topic)
+    .filter(p => !verdict || p.verdict === verdict)
+    .filter(p => !loopFilter || p.feedback_loop === loopFilter)
+    .filter(p => !readState || (readState === "mastered" ? isMastered(p.id) : !isMastered(p.id)))
+    .filter(p => {
+      if (!q) return true;
+      const hay = `${p.id} ${p.title} ${p.one_liner} ${p.authors} ${p.body_html}`.toLowerCase();
+      return hay.includes(q);
+    })
+    .sort((a, b) => {
+      if (sortKey === "latest_added") {
+        const dA = String(a.date_read || a.added_at || "");
+        const dB = String(b.date_read || b.added_at || "");
+        if (dB !== dA) return dB.localeCompare(dA);
+        return b._idx - a._idx;
+      }
+      return Number(b[sortKey] || 0) - Number(a[sortKey] || 0);
+    });
+}
+
+function renderReader(paper) {
+  const panel = document.getElementById("readerPanel");
+  if (!paper) {
+    panel.innerHTML = `<div class="reader-empty">暂无匹配的深度裁决卡。</div>`;
+    return;
+  }
+  const linkHtml = paper.url
+    ? `<a href="${esc(paper.url)}" target="_blank" rel="noopener">打开原文 ↗</a>`
+    : "";
+  const mastered = isMastered(paper.id);
+  const opened = lastOpened(paper.id);
+
+  const tldrText = paper.tldr || paper.one_liner || "";
+
+  panel.innerHTML = `
+    <div class="reader-header">
+      <div class="reader-title-row">
+        <h2>${esc(paper.title)}</h2>
+        <div class="reader-actions">
+          <button class="btn ${mastered ? "btn-mastered" : ""}" id="btnToggleMastered">
+            ${mastered ? "✓ 已读" : "○ 标记已读"}
+          </button>
+        </div>
+      </div>
+      <div class="paper-meta">
+        <code>${esc(paper.id)}</code>
+        <span>·</span>
+        <span>${esc(paper.authors || "Unknown authors")}</span>
+        <span>·</span>
+        <span>发表 ${esc(paper.published || "-")}</span>
+        <span>·</span>
+        <span>解剖 ${esc(paper.date_read || "-")}</span>
+        ${opened ? `<span>· 最近打开 ${esc(opened)}</span>` : ""}
+        ${linkHtml ? `<span>·</span>${linkHtml}` : ""}
+      </div>
+      <div class="reader-scores">
+        ${verdictBadge(paper.verdict)}
+        ${loopBadge(paper.feedback_loop)}
+        ${topicBadge(paper.topic)}
+        <span class="badge badge-topic">层级: ${esc(paper.contribution_tier || "-")}</span>
+        <span class="metric-chip">总分 <b>${esc(paper.overall_score || 0)}/5</b></span>
+        <span class="metric-chip">结果严谨 <b>${esc(paper.evidence_rigor || 0)}/5</b></span>
+        <span class="metric-chip">潜力 <b>${esc(paper.potential || 0)}/5</b></span>
+      </div>
+      ${tldrText ? `<div class="tldr-box"><span class="tldr-label">⚡ 30秒一段话总结（没时间看完就看这段）</span>${esc(tldrText)}</div>` : ""}
+      ${paper.tldr && paper.one_liner ? `<div class="one-liner-box"><b>一句话锐评：</b>${esc(paper.one_liner)}</div>` : ""}
+    </div>
+    <div class="reader-body">
+      ${paper.body_html || "<p>尚未生成正文内容。</p>"}
+    </div>
+  `;
+  document.getElementById("btnToggleMastered").addEventListener("click", () => toggleMastered(paper.id));
+  typesetMath(panel);
+}
+
+function renderAll() {
+  const list = getFilteredAudited();
+  if (!list.find(p => p.id === selectedId)) {
+    selectedId = list.length ? list[0].id : null;
+  }
+
+  const latestDate = list.reduce((mx, p) => {
+    const d = String(p.date_read || p.added_at || "");
+    return d > mx ? d : mx;
+  }, "");
+
+  const listEl = document.getElementById("paperList");
+  if (!list.length) {
+    listEl.innerHTML = `<div class="reader-empty">当前筛选条件下没有论文。</div>`;
+  } else {
+    listEl.innerHTML = list.map(p => {
+      const isNew = latestDate && String(p.date_read || p.added_at || "") === latestDate;
+      const newBadge = isNew ? `<span class="badge badge-new">NEW</span>` : "";
+      const mBadge = isMastered(p.id)
+        ? `<span class="badge badge-read">✓ 已读</span>`
+        : (lastOpened(p.id) ? `<span class="badge badge-recent">近期看过</span>` : "");
+      return `
+        <div class="paper-item ${p.id === selectedId ? "selected" : ""}" data-id="${esc(p.id)}">
+          <div class="paper-head">
+            <h3 class="paper-title">${esc(p.title)}</h3>
+            <span class="score-pill">${esc(p.overall_score || 0)}/5</span>
+          </div>
+          <div class="paper-meta">
+            ${newBadge}
+            <code>${esc(p.id)}</code>
+            <span>${esc(p.date_read || p.added_at || "")}</span>
+            ${mBadge}
+            ${verdictBadge(p.verdict)}
+            ${loopBadge(p.feedback_loop)}
+            ${topicBadge(p.topic)}
+            <span>严谨 ${esc(p.evidence_rigor || 0)} · 潜力 ${esc(p.potential || 0)}</span>
+          </div>
+          ${p.one_liner ? `<p class="paper-one-liner">${esc(p.one_liner)}</p>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll(".paper-item").forEach(el => {
+      el.addEventListener("click", () => {
+        selectedId = el.getAttribute("data-id");
+        markOpened(selectedId);
+        renderRecentStrip();
+        renderAll();
+      });
+    });
+  }
+
+  renderReader(list.find(p => p.id === selectedId));
+
+  // Matrix table
+  document.getElementById("matrixBody").innerHTML = list.map(p => `
+    <tr style="cursor:pointer" data-open="${esc(p.id)}">
+      <td>${isMastered(p.id) ? '<span class="badge badge-read">✓ 已读</span>' : '<span class="badge badge-pass">未读</span>'}</td>
+      <td><code>${esc(p.id)}</code></td>
+      <td><strong>${esc(p.title)}</strong></td>
+      <td><span class="badge badge-topic">${esc(p.topic || "-")}</span></td>
+      <td>${esc(p.contribution_tier || "-")}</td>
+      <td>${loopBadge(p.feedback_loop)}</td>
+      <td>${esc(p.evidence_rigor || 0)}</td>
+      <td>${esc(p.potential || 0)}</td>
+      <td><strong>${esc(p.overall_score || 0)}</strong></td>
+      <td>${verdictBadge(p.verdict)}</td>
+      <td>${esc(p.one_liner || "")}</td>
+    </tr>
+  `).join("") || `<tr><td colspan="11" style="text-align:center;color:var(--muted)">暂无数据</td></tr>`;
+
+  document.querySelectorAll("[data-open]").forEach(tr => {
+    tr.addEventListener("click", () => {
+      selectedId = tr.getAttribute("data-open");
+      markOpened(selectedId);
+      switchTab("audited");
+      renderRecentStrip();
+      renderAll();
+    });
+  });
+
+  // Wire all clickable filter badges across list / reader / matrix
+  document.querySelectorAll("[data-fkind]").forEach(el => {
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      const k = el.getAttribute("data-fkind");
+      const v = el.getAttribute("data-fval");
+      if (k && v) applyBadgeFilter(k, v);
+    });
+  });
+}
+
+// === Interactive SVG Mindmap ===
+const LENS_META = {
+  topic: {
+    root: "研究知识版图 (Topics)",
+    label: v => ({ autoresearch: "Autoresearch", ai4s: "AI4Science", rsi: "RSI 自进化", "long-horizon": "长程任务 (Long-Horizon)", benchmark: "评测基准 (Benchmark)", llm: "LLM", agent: "Agent" }[v] || v || "未分类"),
+    color: v => ({ autoresearch: "#2563eb", ai4s: "#0f766e", rsi: "#7c3aed", "long-horizon": "#e11d48", benchmark: "#0284c7", llm: "#d97706", agent: "#db2777" }[v] || "#475569")
+  },
+  feedback_loop: {
+    root: "验证闭环图谱 (Oracle)",
+    label: v => ({ hard_oracle: "硬核物理/执行 Oracle", surrogate: "代理模型 Surrogate", llm_judge: "纸面 LLM-as-a-Judge", static_bench: "静态 Benchmark", none: "无闭环" }[v] || v || "未标"),
+    color: v => ({ hard_oracle: "#0f766e", surrogate: "#2563eb", llm_judge: "#d97706", static_bench: "#64748b" }[v] || "#475569")
+  },
+  verdict: {
+    root: "Research Taste 裁决图",
+    label: v => ({ STEAL_IDEA: "STEAL_IDEA (偷核心思想)", TRACK: "TRACK (重点追踪)", CODE_PROBE: "CODE_PROBE (代码实证)", PASS: "PASS (归档)" }[v] || v || "未裁决"),
+    color: v => ({ STEAL_IDEA: "#0f766e", TRACK: "#2563eb", CODE_PROBE: "#7c3aed", PASS: "#64748b" }[v] || "#475569")
+  }
+};
+
+function shortLabel(str, maxLen) {
+  return str.length > maxLen ? str.slice(0, maxLen - 1) + "…" : str;
+}
+
+function renderMindmapSide(paper) {
+  const side = document.getElementById("mmSide");
+  if (!paper) {
+    side.innerHTML = `<div class="reader-empty" style="padding:36px 12px">点击左侧脑图中的任意论文节点，在此快速回顾核心结论与裁决。</div>`;
+    return;
+  }
+  const mastered = isMastered(paper.id);
+  const tldrText = paper.tldr || paper.one_liner || "";
+  side.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+      <code>${esc(paper.id)}</code>
+      <button class="btn ${mastered ? "btn-mastered" : ""}" id="mmToggleMastered">
+        ${mastered ? "✓ 已读" : "○ 标记已读"}
+      </button>
+    </div>
+    <h3 style="margin:0 0 8px;font-size:15.5px;line-height:1.4">${esc(paper.title)}</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+      ${verdictBadge(paper.verdict)}
+      ${loopBadge(paper.feedback_loop)}
+      <span class="badge badge-topic">${esc(paper.topic)}</span>
+      <span class="metric-chip">总分 <b>${esc(paper.overall_score)}/5</b></span>
+    </div>
+    <div class="tldr-box" style="margin-bottom:12px"><span class="tldr-label">⚡ 30秒一段话总结</span>${esc(tldrText)}</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
+      严谨度 <b>${esc(paper.evidence_rigor)}/5</b> · 长期潜力 <b>${esc(paper.potential)}/5</b> · 贡献层级 <b>${esc(paper.contribution_tier || "-")}</b>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="mmOpenFull">进入完整 6 维精读 →</button>
+      ${paper.url ? `<a class="btn" href="${esc(paper.url)}" target="_blank" rel="noopener">原文 ↗</a>` : ""}
+    </div>
+  `;
+  document.getElementById("mmToggleMastered").addEventListener("click", () => toggleMastered(paper.id));
+  document.getElementById("mmOpenFull").addEventListener("click", () => {
+    selectedId = paper.id;
+    markOpened(paper.id);
+    switchTab("audited");
+    renderRecentStrip();
+    renderAll();
+  });
+}
+
+function renderMindmap() {
+  const svg = document.getElementById("mmSvg");
+  const audited = papers.filter(p => p.stage === "AUDITED" || p.stage === "PROBED");
+  const meta = LENS_META[currentLens] || LENS_META.topic;
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  const textCol = dark ? "#e6edf3" : "#181c25";
+  const subCol = dark ? "#8b949e" : "#646e82";
+  const cardBg = dark ? "#161b22" : "#ffffff";
+  const cardBorder = dark ? "#2a3241" : "#d8dee9";
+
+  // Group audited papers by lens key
+  const groupsMap = new Map();
+  audited.forEach(p => {
+    const k = String(p[currentLens] || "other");
+    if (!groupsMap.has(k)) groupsMap.set(k, []);
+    groupsMap.get(k).push(p);
+  });
+  const groups = [...groupsMap.entries()].sort((a, b) => b[1].length - a[1].length);
+
+  // Horizontal tree layout: Root (left) -> Branch groups (mid) -> Paper leaves (right)
+  const leafGap = 76;
+  const groupPad = 36;
+  let totalH = 0;
+  const layout = groups.map(([key, items]) => {
+    items.sort((a, b) => Number(b.overall_score || 0) - Number(a.overall_score || 0));
+    const h = Math.max(1, items.length) * leafGap;
+    const g = { key, items, yStart: totalH, h, cy: totalH + h / 2 };
+    totalH += h + groupPad;
+    return g;
+  });
+  totalH = Math.max(totalH - groupPad, 240);
+
+  const rootX = 110, rootY = totalH / 2 + 40;
+  const midX = 360;
+  const leafX = 630;
+  const offsetY = 40;
+
+  let edges = "";
+  let nodes = "";
+
+  // Root node
+  nodes += `
+    <g>
+      <rect x="${rootX - 95}" y="${rootY - 26}" width="190" height="52" rx="14"
+            fill="${dark ? "#17253d" : "#eff4ff"}" stroke="#2563eb" stroke-width="2" />
+      <text x="${rootX}" y="${rootY - 3}" text-anchor="middle" fill="${textCol}" font-size="13" font-weight="700">${esc(meta.root)}</text>
+      <text x="${rootX}" y="${rootY + 15}" text-anchor="middle" fill="${subCol}" font-size="11">${audited.length} 篇已解剖论文</text>
+    </g>
+  `;
+
+  layout.forEach(g => {
+    const col = meta.color(g.key);
+    const gy = g.cy + offsetY;
+    // Cubic bezier root -> group
+    const c1x = (rootX + 95 + midX - 95) / 2;
+    edges += `<path d="M ${rootX + 95} ${rootY} C ${c1x} ${rootY}, ${c1x} ${gy}, ${midX - 95} ${gy}" fill="none" stroke="${col}" stroke-width="2.2" stroke-opacity="0.65"/>`;
+
+    nodes += `
+      <g>
+        <rect x="${midX - 95}" y="${gy - 21}" width="190" height="42" rx="11"
+              fill="${cardBg}" stroke="${col}" stroke-width="2" />
+        <text x="${midX}" y="${gy - 2}" text-anchor="middle" fill="${textCol}" font-size="12.5" font-weight="700">${esc(shortLabel(meta.label(g.key), 22))}</text>
+        <text x="${midX}" y="${gy + 13}" text-anchor="middle" fill="${subCol}" font-size="10.5">${g.items.length} 篇</text>
+      </g>
+    `;
+
+    g.items.forEach((p, idx) => {
+      const py = g.yStart + idx * leafGap + leafGap / 2 + offsetY;
+      const c2x = (midX + 95 + leafX) / 2;
+      const isSel = p.id === selectedId;
+      const mastered = isMastered(p.id);
+      edges += `<path d="M ${midX + 95} ${gy} C ${c2x} ${gy}, ${c2x} ${py}, ${leafX} ${py}" fill="none" stroke="${col}" stroke-width="${isSel ? 2.5 : 1.5}" stroke-opacity="${isSel ? 0.95 : 0.45}"/>`;
+
+      const titleShort = shortLabel(p.title, 40);
+      const oneShort = shortLabel(p.one_liner || "", 44);
+      const stroke = isSel ? "#2563eb" : (mastered ? "#0f766e" : cardBorder);
+      const sw = isSel ? 2.4 : (mastered ? 1.8 : 1.2);
+      const statusTxt = mastered ? "✓ 已读 · " : "";
+
+      nodes += `
+        <g class="mm-leaf" data-mm-id="${esc(p.id)}" style="cursor:pointer">
+          <rect x="${leafX}" y="${py - 28}" width="340" height="56" rx="10"
+                fill="${cardBg}" stroke="${stroke}" stroke-width="${sw}" />
+          <circle cx="${leafX + 18}" cy="${py}" r="11" fill="${col}" fill-opacity="0.16" stroke="${col}" stroke-width="1.5"/>
+          <text x="${leafX + 18}" y="${py + 4}" text-anchor="middle" fill="${col}" font-size="10" font-weight="800">${esc(p.overall_score || 0)}</text>
+          <text x="${leafX + 38}" y="${py - 8}" fill="${textCol}" font-size="12" font-weight="700">${esc(titleShort)}</text>
+          <text x="${leafX + 38}" y="${py + 8}" fill="${subCol}" font-size="10.5">${esc(statusTxt + p.id + " · " + (p.verdict || "-") + " · " + (p.feedback_loop || "-"))}</text>
+          <text x="${leafX + 38}" y="${py + 21}" fill="${subCol}" font-size="10">${esc(oneShort)}</text>
+        </g>
+      `;
+    });
+  });
+
+  svg.innerHTML = `<g id="mmViewport" transform="translate(${mmState.x},${mmState.y}) scale(${mmState.scale})">${edges}${nodes}</g>`;
+
+  svg.querySelectorAll(".mm-leaf").forEach(g => {
+    g.addEventListener("click", e => {
+      e.stopPropagation();
+      selectedId = g.getAttribute("data-mm-id");
+      markOpened(selectedId);
+      renderRecentStrip();
+      renderMindmap();
+      renderMindmapSide(papers.find(p => p.id === selectedId));
+    });
+  });
+
+  renderMindmapSide(papers.find(p => p.id === selectedId) || audited[0]);
+}
+
+function initMindmapControls() {
+  const wrap = document.getElementById("mmWrap");
+  const applyTransform = () => {
+    const vp = document.getElementById("mmViewport");
+    if (vp) vp.setAttribute("transform", `translate(${mmState.x},${mmState.y}) scale(${mmState.scale})`);
+  };
+  wrap.addEventListener("mousedown", e => {
+    if (e.target.closest(".mm-leaf")) return;
+    mmState.dragging = true; mmState.sx = e.clientX - mmState.x; mmState.sy = e.clientY - mmState.y;
+  });
+  window.addEventListener("mousemove", e => {
+    if (!mmState.dragging) return;
+    mmState.x = e.clientX - mmState.sx; mmState.y = e.clientY - mmState.sy;
+    applyTransform();
+  });
+  window.addEventListener("mouseup", () => { mmState.dragging = false; });
+  wrap.addEventListener("wheel", e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 0.9;
+    mmState.scale = Math.min(2.2, Math.max(0.45, mmState.scale * factor));
+    applyTransform();
+  }, { passive: false });
+
+  document.getElementById("mmZoomIn").addEventListener("click", () => {
+    mmState.scale = Math.min(2.2, mmState.scale * 1.15); applyTransform();
+  });
+  document.getElementById("mmZoomOut").addEventListener("click", () => {
+    mmState.scale = Math.max(0.45, mmState.scale / 1.15); applyTransform();
+  });
+  document.getElementById("mmReset").addEventListener("click", () => {
+    mmState = { ...mmState, x: 0, y: 0, scale: 1 }; applyTransform();
+  });
+  document.querySelectorAll(".lens-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentLens = btn.getAttribute("data-lens");
+      document.querySelectorAll(".lens-btn").forEach(b => b.classList.toggle("active", b === btn));
+      mmState = { ...mmState, x: 0, y: 0, scale: 1 };
+      renderMindmap();
+    });
+  });
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  ["audited", "mindmap", "matrix"].forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+  });
+  document.getElementById("filterBar").classList.toggle("hidden", name === "mindmap");
+  if (name === "mindmap") renderMindmap();
+}
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+["searchInput", "topicFilter", "verdictFilter", "readStateFilter", "sortSelect"].forEach(id => {
+  document.getElementById(id).addEventListener("input", renderAll);
+  document.getElementById(id).addEventListener("change", renderAll);
+});
+
+initTheme();
+initMindmapControls();
+renderStats();
+renderRecentStrip();
+renderAll();
+
+// Re-typeset math once deferred KaTeX finishes loading
+window.addEventListener("load", () => {
+  typesetMath(document.getElementById("readerPanel"));
+});
+</script>
+</body>
+</html>

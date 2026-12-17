@@ -1,0 +1,125 @@
+============================================================
+[2026-12-15 08:33:52] Starting daily Paper Pipeline update
+============================================================
+[warn] HF daily fetch failed for date=2026-12-15: <urlopen error [Errno 8] nodename nor servname provided, or not known>
+[warn] HF daily fetch failed for date=2026-12-14: <urlopen error [Errno 8] nodename nor servname provided, or not known>
+[ingest-hf] fetching HuggingFace Daily Papers (days=2, min_upvotes=5)...
+No papers returned from HuggingFace Daily Papers.
+modelProvider is set to "gemini" in settings.json, but the GEMINI_API_KEY environment variable is not set. Set GEMINI_API_KEY to your Gemini API key, or remove "modelProvider" from settings.json to use the default backend.
+[2026-12-15 09:21:46] Waiting for network...
+============================================================
+[2026-12-15 09:21:46] Starting daily Paper Pipeline update (retry)
+============================================================
+[warn] HF daily fetch failed for date=2026-12-15: HTTP Error 400: Bad Request
+[ingest-hf] fetching HuggingFace Daily Papers (days=2, min_upvotes=5)...
+
+=== HuggingFace Daily Hot Papers Matched (10 / 12 matched / 46 fetched) ===
+  + [llm] 2612.16318 (114↑ | long-horizon, agentic, post-training, reinforcement learning, pretraining) | LingSante-3.1-flash: Pushing the Frontier of Medical Intelligence
+  + [long-horizon] 2612.18985 (37↑ | trajectory, pretraining) | Action-Conditioned Video World Model as a Generalist Robotic Data Platform
+  + [agent] 2612.18226 (20↑ | llm agent, large language model, language model) | CoWISE: Jointly Training LLM Agents and World Models to Express and Use World Information
+  + [llm] 2612.18943 (17↑ | continual, agentic, post-training, reinforcement learning) | Qwen-Image-2.1: A General, Fast, and Strong Open Image Generation Foundation Model
+  + [rsi] 2612.18769 (16↑ | recursive self-improvement, self-improving, autonomous research, long-horizon, scientific discovery) | RSI-Compass: An Extensible Framework for Evaluating Autonomous Research, Self-Improvement, and Recursive Self-Improvement
+  + [llm] 2612.09384 (15↑ | large language model, language model) | SiliconCoder: Learning to Code Professionally across the Semiconductor Design Flow
+  + [llm] 2612.18324 (14↑ | language model, reinforcement learning) | WaveRL: Reinforcement Learning for Expressive Speech Distillation in Large Audio Language Models
+  + [llm] 2612.13193 (13↑ | recursive self-improvement, coding agent, post-training) | Robota-RSI: Toward Unified Harness Pre-Training, Consolidation, and Post-Training for Robot-Use Agents
+  + [agent] 2612.03355 (9↑ | multi-agent, large language model, language model) | LatentCommBench: Benchmarking and Diagnosing Latent Communication in Multi-Agent LLM Systems
+  + [llm] 2612.17597 (7↑ | large language model, language model, post-training) | EfficientJev: Data-Free Typed Decision Acceleration with Binary Balanced Permutations
+
+[done] added=10, duplicates_skipped=0, total=22 (index.html 已自动刷新)
+### 2026-12-15 论文早间极简早报
+
+**筛选进度**：从 18 篇 `RAW` 中筛掉 9 篇非核心方向（图像/语音/3D/医疗/芯片等标为 `SKIP`），保留 7 篇相关候选待后续阅读，挑出 **2 篇高相关 RSI 论文** 完成全文拉取与 6 维法医审计，并已同步总表、对比矩阵与看板（[index.html](file:///Users/loyui/paper-pipeline/index.html)、[rsi.md](file:///Users/loyui/paper-pipeline/matrices/rsi.md)）。
+
+---
+
+#### 1. **RSI-Compass**（`4.5/5` | `STEAL_IDEA`）— [2612.18769.md](file:///Users/loyui/paper-pipeline/papers/2612.18769.md)
+- **干了啥**：开源了一套带容器隔离和防作弊审计的 RSI 评测框架，覆盖模型后训练、多模态训练、蛋白质预测、生信分析等 10 个 2~8 小时真实科研任务，而且把“搞研究的 AI 本身（$R$）”和“它做出来的产物（$T$）”严格切开，每个领域配了一对“基础题 + 进阶迁移题”。
+- **最核心发现**：没有哪个顶尖大模型通吃所有科研任务；外环自进化能靠大幅压低翻车方差（标准差降 10~20 倍）让中等模型反超顶级静态模型；但**把策略硬写进代码（HyperAgents / Hill Climb）在任务扩容时会过拟合退化**，反而是纯 CPU 跑 1 小时提炼纯文本经验的 `Skills Evolve` 5/5 全正迁移最稳。
+- **最大的坑**：标题主打的“二阶递归加速（Tier 2 RSI）”目前只有纸面协议、**一行实测数据都没有**；Tier 1 也只测了一个中档底座且缺等算力非进化对照。
+- **建议**：直接偷走它的 `Base→Near` 迁移检验、双分支差分公式 $\Delta_{\text{RSI}}$ 和轻量化 `Skills Evolve` 思路，长期盯它的开源榜单。
+
+#### 2. **SearchEvo**（`4.0/5` | `STEAL_IDEA`）— [2612.15230.md](file:///Users/loyui/paper-pipeline/papers/2612.15230.md)
+- **干了啥**：针对开放网页深度搜索 Agent，全程冻结模型权重，把外围脚手架拆成“3 层锁死防作弊评测地板 + 4 层按证据流自底向上进化的执行层”，只用 25% 练习题迭代脚手架后盲测其余 75% 及未见基准。
+- **最核心发现**：不改一行权重，演化后的 **27B 小模型就能在研究报告上反超 552B 静态基线**，同时把工具调用砍掉 2.4~6.9 倍、端到端成本最多降 **57%**。其中“基础设施故障单列 `Invalidate` 不误杀改动”以及“Prompt 改不动自动升级改 `L2` 循环控制代码”非常实用。
+- **最大的坑**：**全篇隐瞒了外层负责改代码的优化器 `Evolver` 用的什么模型、花了多少钱**；没有跑任何同类 Harness RSI 基线（主表 6 个基线里 4 个是通用 Coding CLI）；核心组件零消融且未开源代码。
+- **建议**：别轻信它吊打静态 CLI 的绝对涨幅，直接抄走它的“3 层锁死底座 + 4 层因果排错 + `Invalidate` 三态门 + Prompt 停滞升级写控制代码”工程骨架。
+
+---
+
+**当前库状态**：`TOTAL 22`（`AUDITED 6` · `RAW 7` · `SKIP 9` · `TRIAGED 0`）｜总矩阵：[ALL.md](file:///Users/loyui/paper-pipeline/matrices/ALL.md)
+[2026-12-15 09:26:27] Daily update finished.
+[2026-12-16 08:36:45] Waiting for HTTPS network readiness...
+============================================================
+[2026-12-16 10:21:02] Starting daily Paper Pipeline update
+============================================================
+[warn] HF fetch failed for trending: <urlopen error timed out>
+[warn] HF fetch failed for latest: <urlopen error timed out>
+[warn] HF fetch failed for 2026-12-15: <urlopen error [Errno 8] nodename nor servname provided, or not known>
+[ingest-hf] fetching HuggingFace Trending + Daily Papers (days=2, max_months=6, min_upvotes=5)...
+No papers returned from HuggingFace Papers.
+[warn] window query failed for long-horizon: <urlopen error [Errno 8] nodename nor servname provided, or not known>
+[warn] window query failed for rsi: <urlopen error [Errno 8] nodename nor servname provided, or not known>
+[warn] window query failed for ai4s: <urlopen error [Errno 8] nodename nor servname provided, or not known>
+[warn] window query failed for agent: <urlopen error [Errno 8] nodename nor servname provided, or not known>
+[ingest-window] mining high-impact arXiv papers from past 6 months (per_topic=4)...
+[done] added=0, duplicates_skipped=0, total=22 (index.html 已自动刷新)
+error: There was a network issue connecting to the server, please try again.
+AGY_ERROR: {"short_error":"agent executor error: generating and executing: doRequest: error sending request: Post \"https://cn.huayanapi.com:27502/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse\": dial tcp: lookup cn.huayanapi.com: no such host","status":"UNKNOWN","error_code":2,"code_kind":"grpc","retryable":true,"error_id":"15834b57-0b32-4e6f-8fbc-9e18b8092baa-9"}
+[2026-12-17 08:37:51] Waiting for HTTPS network readiness...
+============================================================
+[2026-12-17 09:59:29] Starting daily Paper Pipeline update
+============================================================
+[warn] HF fetch failed for trending: <urlopen error [Errno 54] Connection reset by peer>
+[warn] HF fetch failed for latest: <urlopen error [Errno 54] Connection reset by peer>
+[warn] HF fetch failed for 2026-12-16: <urlopen error [Errno 54] Connection reset by peer>
+[ingest-hf] fetching HuggingFace Trending + Daily Papers (days=2, max_months=6, min_upvotes=5)...
+No papers returned from HuggingFace Papers.
+[warn] window query failed for long-horizon: <urlopen error _ssl.c:1112: The handshake operation timed out>
+[warn] window query failed for agent: The read operation timed out
+[ingest-window] mining high-impact arXiv papers from past 6 months (per_topic=4)...
+  + [rsi] 2601.12538 (引用:110 | 2026-11-01) | A Survey of Agentic Reasoning for Large Language Models: Towards Recursively Self-Improving and Collective Agents
+  + [rsi] 2607.07663 (引用:84 | 2026-07-08) | Recursive Self-Improvement in AI: From Bounded Self-Refinement to Autonomous Research Loops
+  + [rsi] 2609.24972 (引用:76 | 2026-09-21) | RRSI: Regularized Recursive Self-Improvement of Agent Harnesses
+  + [rsi] 2607.15524 (引用:67 | 2026-07-17) | Recursive Harness Self-Improvement
+  + [ai4s] 2602.16666 (引用:153 | 2026-09-29) | Towards a Science of AI Agent Reliability
+  + [ai4s] 2502.05151 (引用:147 | 2026-10-29) | Transforming Science with Large Language Models: A Survey on AI-assisted Scientific Discovery, Experimentation, Content Generation, and Evaluation
+  + [ai4s] 2602.06855 (引用:66 | 2026-10-01) | AIRS-Bench: a Suite of Tasks for Frontier AI Research Science Agents
+  + [ai4s] 2506.20743 (引用:57 | 2026-07-27) | A Survey of AI for Materials Science: Foundation Models, LLM Agents, Datasets, and Tools
+[done] added=8, duplicates_skipped=0, total=30 (index.html 已自动刷新)
+root agent idle; waiting up to 40m0s for 1 background task(s)
+已完成初筛：跳过 3 篇垂直领域/纯视觉论文，选中 8 篇核心论文（5 篇 HF 热门 + 3 篇近半年高含金量硬货），正在下载 arXiv 全文准备逐篇精读与撰写裁决卡。
+已完成论文初筛并开始审计。目前审计员 subagent 正在深入研读选定的 8 篇核心论文（HF 热门及近半年硬货），并按照费曼/Karpathy 标准撰写审计卡。我设置了定时提醒以在审计完成后立即同步并渲染最终报告。
+
+预计在 5 分钟内更新完成。
+### 每日早间全自动论文更新报告
+
+今天已完成无人值守全自动论文更新。
+
+#### 1. 筛除清单 (共 3 篇)
+- 2612.18985 [SKIP]：纯具身机器人视频生成与渲染数据平台，偏垂直领域。
+- 2612.13699 [SKIP]：纯多图视觉操作基准（TWI），偏视觉垂直领域。
+- 2506.20743 [SKIP]：材料科学综述，偏垂直领域。
+
+#### 2. 精读与裁决清单 (共 8 篇)
+核心论文均已完成审计与裁决卡撰写，重点关注 Agent 交互基准、可靠性及自进化机制。
+
+| ID | 论文标题 | 裁决 | 亮点大白话 |
+| :--- | :--- | :--- | :--- |
+| **2612.13082** | OpticsLab | **STEAL_IDEA** | 硬核物理实验室基准，无需 LLM 裁判的确定性评分新范式。 |
+| **2612.13254** | Spec2Repo | **STEAL_IDEA** | Coding Agent 的“照妖镜”，1.6 万单测戳穿假合格。 |
+| **2612.18226** | CoWISE | **STEAL_IDEA** | 联合训练 Agent 与世界模型，用任务成败塑形预测。 |
+| **2612.13193** | Robota-RSI | **STEAL_IDEA** | 机器人 Harness 全生命周期自进化，大幅降本且跨模型迁移。 |
+| **2612.03355** | LatentCommBench | **TRACK** | 揭露隐空间通信“智商税”，大部分情况下不如直接传文本。 |
+| **2609.24972** | RRSI | **STEAL_IDEA** | Google 正则化 Harness 自进化，专治进化过拟合。 |
+| **2602.06855** | AIRS-Bench | **TRACK** | 前沿 AI 科研 Agent 的全周期基准，无基线下的真科研评测。 |
+| **2602.16666** | Agent Reliability | **STEAL_IDEA** | Agent 可靠性“体检表”，12 指标拆穿刷榜假象。 |
+
+#### 3. 执行状态
+- **同步状态**：总表、对比矩阵与脑图已更新。
+- **清理任务**：`/tmp` 临时审计数据已清理。
+
+论文总览与详细裁决卡请查阅：[index.html](file:///Users/loyui/paper-pipeline/index.html)。
+我已经处理了定时提醒。由于 `paper-auditor` 子代理任务已完成并已被清理，该提醒为冗余消息。
+
+论文更新任务已全部完成并已生成报告。如果你有其他任务或需要进一步深入研究某篇论文，随时告知。
+[2026-12-17 10:34:31] Daily update finished.

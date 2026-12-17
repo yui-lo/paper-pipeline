@@ -1,0 +1,118 @@
+{
+  "sources": [
+    {
+      "name": "autoresearch-agents",
+      "topic": "autoresearch",
+      "query": "(ti:\"autonomous research\" OR ti:\"AI scientist\" OR ti:\"automated discovery\" OR ti:\"research agent\" OR abs:\"autonomous scientific discovery\") AND (cat:cs.AI OR cat:cs.LG OR cat:cs.CL)"
+    },
+    {
+      "name": "ai4s-llm-reasoning",
+      "topic": "ai4s",
+      "query": "(ti:\"AI for science\" OR ti:\"scientific discovery\" OR ti:\"scientific reasoning\" OR ti:\"hypothesis generation\") AND (cat:cs.AI OR cat:cs.LG OR cat:cs.CL)"
+    },
+    {
+      "name": "long-horizon-agents",
+      "topic": "long-horizon",
+      "query": "(ti:\"long-horizon\" OR ti:\"long horizon\" OR ti:\"multi-turn\" OR ti:\"persistent memory\") AND (abs:\"agent\" OR abs:\"planning\" OR abs:\"execution\") AND (cat:cs.AI OR cat:cs.LG OR cat:cs.CL)"
+    },
+    {
+      "name": "llm-self-improvement-eval",
+      "topic": "llm",
+      "query": "(ti:\"self-improving\" OR ti:\"test-time\" OR ti:\"verifiable rewards\" OR ti:\"evolutionary\" OR ti:\"program search\") AND (cat:cs.LG OR cat:cs.AI OR cat:cs.CL)"
+    }
+  ],
+  "hf_daily": {
+    "min_upvotes": 5,
+    "top_k": 15,
+    "min_relevance_score": 1,
+    "trending_auto_pass_upvotes": 25,
+    "topic_keywords": {
+      "rsi": [
+        "recursive self-improvement",
+        "self-improving",
+        "self-evolving",
+        "self-play",
+        "autoresearch",
+        "autonomous research",
+        "ai scientist",
+        "hypothesis discovery",
+        "automated discovery",
+        "discoveryrsi",
+        "evolutionary search",
+        "program search",
+        "harness"
+      ],
+      "benchmark": [
+        "benchmark",
+        "-bench",
+        "bench:",
+        "evaluation suite",
+        "evaluating",
+        "leaderboard"
+      ],
+      "long-horizon": [
+        "long-horizon",
+        "long horizon",
+        "long-running",
+        "multi-step planning",
+        "trajectory",
+        "context management",
+        "context compression",
+        "context-folding",
+        "episodic memory",
+        "persistent memory",
+        "multi-turn agent",
+        "long-context"
+      ],
+      "ai4s": [
+        "ai for science",
+        "ai4science",
+        "scientific discovery",
+        "scientific reasoning",
+        "laboratory experiment",
+        "physics-verified",
+        "chemistry",
+        "molecule",
+        "protein",
+        "materials",
+        "drug discovery",
+        "theorem proving",
+        "device design",
+        "wet-lab",
+        "biomedical",
+        "bioinformatics"
+      ],
+      "agent": [
+        "llm agent",
+        "ai agent",
+        "agentic",
+        "multi-agent",
+        "tool use",
+        "coding agent",
+        "research agent",
+        "computer use",
+        "gui agent",
+        "agent memory",
+        "autonomous agent",
+        "search agent"
+      ],
+      "llm": [
+        "llm",
+        "large language model",
+        "language model",
+        "post-training",
+        "reinforcement learning",
+        "verifiable reward",
+        "rlvr",
+        "test-time",
+        "reasoning model",
+        "scaling law",
+        "pretraining",
+        "transformer",
+        "context window",
+        "distillation",
+        "quantization"
+      ]
+    }
+  }
+}
